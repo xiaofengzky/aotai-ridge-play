@@ -7,6 +7,7 @@ const eventInfo={
  squall:['白毛风','起风后雪粒会贴地横扫。风墙里强行移动会失衡，定位会短暂失效。',13,71],
  glare:['雪盲风险','日光被雪面反射。游戏内累计暴露后，视野会延迟变白、模糊。',11,81],
  rocks:['滚石','碎石接连横穿路面。留意第二波和第三波。',7,92],
+ mist:['山雾封口','雾气沿着石坡涌上来，远处的轮廓很快就会消失。可以停步等雾散，也可以冒险继续走。',10,32],
  ice:['暗冰','薄冰会反射冷光，急走或奔跑容易滑倒。',10,72],
  flood:['溪水骤涨','溪水盖住地面，贸然涉水会浸湿衣物并损失生命。',1,79],
  gust:['山脊横风','风掠过树梢和脚边的草丛，横风会把行走中的人推向坡边。',3,90],
@@ -16,17 +17,35 @@ const eventInfo={
  rain:['突发冷雨','雨一旦灌进衣物，会持续降低保暖值。',2,62],
  sun:['云隙暖阳','云层短暂散开，湿衣和体温能稍微恢复。',12,116]
 };
-const pools=[[],['flood','rain'],['rain','strap','rocks'],['gust','sun','rain'],['gust','sun','hail'],['gust','rocks','strap'],['hail','gust','rain'],['rocks','strap','hail'],['freeze','rain','strap'],['squall','ice','freeze'],['ice','rocks','squall'],['glare','gust','sun'],['rocks','ice','gust'],['squall','freeze','hail'],['hail','rocks','squall'],['glare','gust','ice'],['rain','strap','sun'],['flood','rain','rocks'],[]];
+const pools=[[],['flood','rain'],['rain','strap','rocks'],['gust','sun','rain'],['gust','sun','hail'],['gust','rocks','strap','mist'],['hail','gust','rain'],['rocks','strap','hail'],['freeze','rain','strap'],['squall','ice','freeze'],['ice','rocks','squall','mist','gust','sun'],['glare','gust','sun'],['rocks','ice','gust','mist'],['squall','freeze','hail'],['hail','rocks','squall'],['glare','gust','ice'],['rain','strap','sun'],['flood','rain','rocks'],[]];
 function randSource(seed){
  let n=(seed|0)||17;
  return ()=>{n=(Math.imul(1664525,n)+1013904223)>>>0;return n/4294967296}
 }
+// Draw once for the chapter so tuning the radio and reloading respect the
+// same forecast. An uneventful crossing is possible even on severe difficulty.
+function rollEvents(pool,dice,hard,practice=false){
+ const choices=pool.slice(),q=dice(),out=[];
+ const count=q<(hard?.055:.11)&&!practice?0:q<(hard?.3:.47)?1:q<(hard?.72:.86)?2:3;
+ while(out.length<count&&choices.length){
+  const type=choices.splice(Math.floor(dice()*choices.length),1)[0];
+  const wait=out.length?17+dice()*39:10+dice()*34;
+  out.push({type,wait,side:dice()>.5?1:-1,duration:.85+dice()*.32})
+ }
+ return out
+}
 function planRegion(a,prior,run){
  a.run=prior?.run||run||(1+Math.floor(Math.random()*2147483646));
- const dice=randSource(a.run+Math.imul(a.i+17,27911)),i=a.i;
+ a.eventSeed=freshRoll();
+ const dice=randSource(a.eventSeed^a.run^Math.imul(a.i+17,27911)),i=a.i;
  for(let n=0;n<4;n++)dice();
  a.seed=dice()*6;
- a.wildZ=i===0?28:i===4?79+dice()*26:81+dice()*37;
+ a.wildZ=i===0?24+dice()*18:46+dice()*142;
+ if(a.species&&dice()<(i===4?.18:.27))a.species=0;
+ if(i===10){
+  const pick=pool=>pool[Math.floor(dice()*pool.length)];
+  a.skyRoll=a.sky=[pick(['薄云','薄云','强风','雪']),pick(['雾','雪','强风','薄云']),pick(['冰粒','薄云','强风','雪'])];
+ }
  if([3,8,16].includes(i)&&dice()<.26)a.species=1;
  a.plan=[];a.records=[];a.episode=null;a.bull=null;a.tumble=null;
  a.health=prior?.health??100;a.damage=0;a.impact=0;a.healthLoss=0;a.lastHit='';
@@ -34,21 +53,7 @@ function planRegion(a,prior,run){
  a.guard=!!a.bag.glasses&&prior?.guard!==false;
  a.eyes=0;a.retreat=0;a.out=0;a.swipe=0;a.glass=0;a.flood=0;a.rubble=0;a.fix=0;
  a.incidents=0;a.scramble=0;a.hold=0;a.safety='';a.resolved=0;
- const add=(type,pos)=>a.plan.push({type,pos,side:dice()>.5?1:-1,duration:.9+dice()*.25});
- if(i>0&&i<18){
-  let select=pool=>pool[Math.floor(dice()*pool.length)];
-  let first=select(pools[i]);
-  if(i===13)first='squall';
-  if(i===11)first='glare';
-  if(i===7)first='rocks';
-  if(i===17)first='flood';
-  let late=a.species===1||i===3||i===8;
-  add(first,late?142+dice()*27:37+dice()*24);
-  if(!late&&dice()<(a.hard?.71:.49)){
-   const extra=select(pools[i].filter(k=>k!==first));
-   add(extra,141+dice()*36)
-  }
- }
+ if(i>0&&i<18)a.plan=rollEvents(pools[i],dice,a.hard);
  initTrail(a,prior,dice);
 }
 function hit(a,amount,text){
@@ -62,8 +67,8 @@ function noteEvent(a,type,desc,loss){
  a.records.push({type,desc,loss,clock:a.clock});a.resolved++;
 }
 function beginIncident(a,slot){
- const len={squall:19,rocks:12,ice:17,flood:14,gust:12,hail:13,freeze:16,strap:22,rain:22,sun:14,glare:20}[slot.type];
- a.episode={...slot,t:0,duration:len*slot.duration,origin:a.z,loss:a.damage,responded:false,impact:false,next:4};
+ const len={mist:24,squall:19,rocks:12,ice:17,flood:14,gust:12,hail:13,freeze:16,strap:22,rain:22,sun:14,glare:20}[slot.type];
+ a.episode={...slot,t:0,duration:len*slot.duration,origin:a.z,originX:inSea(a)?a.x:null,loss:a.damage,responded:false,impact:false,next:4};
  a.incidents++
 }
 function cautionLabel(a){
@@ -73,7 +78,7 @@ function cautionLabel(a){
   if(e.type==='ice'&&!a.caution)return '稳步';
   if(e.type==='rain'&&!a.shell&&a.bag.shell)return '穿外套';
   if(e.type==='glare'&&!a.guard&&a.bag.glasses)return '戴雪镜';
-  return ({squall:'停步稳住',gust:'稳住重心',rocks:'避让',flood:'停步避让',freeze:'保护电池',strap:'系紧背带',hail:'护住头部'})[e.type]||''
+  return ({mist:'停步等雾散',squall:'停步稳住',gust:'稳住重心',rocks:'避让',flood:'停步避让',freeze:'保护电池',strap:'系紧背带',hail:'护住头部'})[e.type]||''
  }
  return ''
 }
@@ -191,12 +196,25 @@ function weatherStep(a,dt){
  a.impact=Math.max(0,a.impact-dt);
  a.out=a.glass=a.flood=a.swipe=a.rubble=a.scramble=0;a.tumble=null;a.safety='';
  a.hold=Math.max(0,a.hold-dt);
- if(!a.episode&&a.plan.length&&a.z>=a.plan[0].pos&&!a.bull)beginIncident(a,a.plan.shift());
+ const slot=a.plan[0];
+ if(slot&&!a.episode&&!a.bull){
+  // Only selected drills and pre-V7 checkpoints carry a fixed position.
+  if(slot.wait!=null){
+   const exposure=.89+.28*a.storm+.12*limit(a.wind/14)+.17*limit(a.fog*9);
+   const pace=a.speed>.09?(a.caution?.86:1)+.18*limit(a.speed-2):.055;
+   slot.wait-=dt*exposure*pace
+  }
+  if(slot.wait!=null?slot.wait<=0&&a.end-a.z>12:a.z>=slot.pos)beginIncident(a,a.plan.shift())
+ }
  const e=a.episode;
  if(e){
   e.t+=dt;
   const t=e.t,rem=e.duration-t,u=limit(t/3.6)*limit(rem/3.3);
   switch(e.type){
+   case 'mist':
+    a.fog+=.34*u;a.storm=mix(a.storm,.79,u);a.weather='山雾';
+    a.safety=rem<4?'雾带正在散开':u>.48?'云雾遮住了远处的岩脊':'坡下涌来一层雾';
+    break;
    case 'squall':
     a.out=u;a.wind+=u*19;a.fog+=u*1.86;a.storm=mix(a.storm,1,u);a.air-=Math.round(u*8);
     a.flakes=mix(a.flakes,1,u);a.rain*=1-u;a.snow=mix(a.snow,1,u);
@@ -220,7 +238,7 @@ function weatherStep(a,dt){
     a.rubble=u;a.safety='碎石滚落 · 还有余石';
     const j=Math.floor((t-1.52)/3.28),f=(t-1.52)/3.28-j;
     if(j>=0&&j<3){
-     const z=e.origin+7.1+2.66*j+f*1.5,x=a.g.trail(z)+e.side*(f-.5)*15;
+     const z=e.origin+7.1+2.66*j+f*1.5,x=(e.originX??a.g.trail(z))+e.side*(f-.5)*15;
      a.tumble={x,z,h:(1-f)*Math.abs(Math.sin(f*10))*.94,spin:-e.side*f*17,r:.57+.13*(j%2)};
      if(!e.impact&&Math.hypot(a.x-x,a.z-z)<1.68){
       hit(a,31,'被落石击中');a.auto=false;a.injuryCd=2.28;a.steady=Math.max(20,a.steady-32);e.impact=true

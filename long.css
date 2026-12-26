@@ -676,3 +676,9 @@ footer>a{color:#fff;text-decoration:none;font-size:inherit;border-left:1px solid
 #vital::before{content:"";pointer-events:none;position:absolute;inset:-5px -8px -7px;z-index:-1;background:#0b2335a1;border-radius:9px;opacity:0;transition:opacity .55s ease}
 #vital.snowLit::before{opacity:1}
 #vital.snowLit{text-shadow:0 1px 3px #061421}
+#marker.bearing span{display:none}
+#marker.bearing b{padding:5px 12px;color:#ffe0b4;border:1px solid #ffe0b465;border-radius:18px;letter-spacing:.06em;background:#182126c9}
+#text .seaWalk{margin:10px 0 0;gap:12px;border-color:#d7bd8e88;background:linear-gradient(112deg,#534830dd,#283d44aa);color:#ffe3ae}
+#text .seaWalk:hover{background:#5c503a}
+#text .seaWalk svg{flex-shrink:0}
+#text .seaWalk small{color:#f7e9d2}

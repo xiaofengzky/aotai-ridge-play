@@ -27,7 +27,7 @@ function startReturn(a,run,restore){
  const r=valleys[run.id];
  a.day=run.day;a.detourClock=run.start;a.minuteShift=0;
  a.high=run.id===2;a.knife=false;a.rock=run.id===2;a.cache=null;a.species=0;
- a.plan=r.danger.map((type,j)=>({type,pos:j?142:32,side:j?1:-1,duration:.98}));
+ a.plan=rollEvents([...r.danger,...[['gust','strap'],['rain','gust'],['freeze','mist']][run.id]],randSource(a.eventSeed),a.hard);
  a.auto=true;a.team=false;a.teamChoice='';a.caution=!!run.prior?.caution;
  if(restore&&run.snap){Object.assign(a,run.snap);a.auto=false;a.speed=0}
  a.climate();

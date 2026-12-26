@@ -19,7 +19,7 @@ function warm(){
  try{
   if(q.step===-1){
    q.target=spare||new WebAssembly.Instance(wasmModule,{}).exports;
-   spare=null;q.target.prepare(q.i)
+   spare=null;q.target.layoutSeed(freshRoll());q.target.prepare(q.i)
   }else if(q.step<35)q.target.buildSlice(q.step);
   else{setSky(q.target,q.pic);q.ready=true;q.pic=null}
   q.step++
@@ -36,7 +36,7 @@ function forward(){
    spare=engine;engine=q.target;
  }else{
    // A missing panorama must never strand a walker. Retain the old horizon until it loads.
-   engine.init(i);
+   engine.layoutSeed(freshRoll());engine.init(i);
    if(q?.pic)setSky(engine,q.pic);
    else{
     const dst=engine;

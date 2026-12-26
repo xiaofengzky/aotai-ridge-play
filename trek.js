@@ -27,6 +27,8 @@ class Trek{
   }
   this.steps=[];this.stepGap=0;this.snowFill=0;this.trackView=false;
   this.surfaceSnow=prior?.skyEnd?.snow??null;
+  this.layoutId=g.layout();
+  this.sea=index===10?{entered:false,cleared:false,doubt:0,bump:0,wander:0,turns:0,walk:0}:null;
   planRegion(this,prior,run);
   this.y=g.ground(this.x,0)+1.65;this.yaw=this.aim(7);this.pitch=this.slope();this.climate();
  }
@@ -38,7 +40,13 @@ class Trek{
  get canAct(){return !this.decision&&this.z>=this.gate-.3}
  get safeToWait(){return this.species&&this.wildTime>=0&&!this.passed}
  aim(d){return Math.atan2(this.g.trail(this.z+d)-this.x,d)}
- slope(){let d=6;return Math.atan2(this.g.ground(this.g.trail(this.z+d),this.z+d)-this.g.ground(this.x,this.z),d)-.11}
+ slope(){
+  let d=6;
+  if(inSea(this)){
+   const dy=this.g.ground(this.x+d*Math.sin(this.yaw),this.z+d*Math.cos(this.yaw))-this.g.ground(this.x,this.z);
+   return Math.max(-.38,Math.min(.26,Math.atan2(dy,d)-.12))
+  }
+  return Math.atan2(this.g.ground(this.g.trail(this.z+d),this.z+d)-this.g.ground(this.x,this.z),d)-.11}
  get stats(){return {run:this.run,health:this.health,uv:this.uv,latency:this.latency,blind:this.blind,eyeRest:this.eyeRest,guard:this.guard,records:this.records.slice(),damage:this.damage,...trailStats(this),used:this.t,low:this.tempMin,wind:this.windMax,hurt:this.hurt,bruises:this.bruises,miss:this.chapterMistakes,observed:this.recorded?this.species:0,scared:this.scared,heat:this.heat,batt:this.batt,stamina:this.stamina,wet:this.wet,shell:this.shell,full:this.full,drink:this.drink,bag:{...this.bag},steady:this.steady,injuryCd:this.injuryCd,lamp:this.lamp,caution:this.caution,phase:this.phase,elapsed:this.elapsed,skyEnd:Object.fromEntries(['fog','rain','dark','flakes','storm','hail','air','snow','wind'].map(k=>[k,this[k]]))}}
  climate(){
   const h=this.hard,t=this.t,z=this.i?this.best:this.best*END/this.end,s=this.seed;
@@ -70,16 +78,17 @@ class Trek{
    if(this.canAct){this.tell('请先阅读村口告示');return}
 
    this.auto=!this.auto;
-   this.tell(this.auto?'自动行进中，仍需管理装备和体力':'已驻足，可拖动环顾')
+   this.tell(this.auto?inSea(this)?'保持当前朝向直行，拖动画面转向':'自动行进中，仍需管理装备和体力':'已驻足，可拖动环顾')
   }
   if(key==='brace'){this.caution=!this.caution;this.tell(this.caution?'稳步已开启，减速并降低失衡风险':'已恢复正常步幅')}
   if(key==='shell'){if(!this.bag.shell){this.tell('这次没有带防风雨外套。');return}this.shell=!this.shell;this.tell(this.shell?'穿好外层，减轻风雨造成的热量流失':'收起外层，体力消耗稍有下降')}
   if(key==='lamp'){if(!this.lamp&&this.batt<1){this.tell('电量不足');return}this.lamp=!this.lamp;this.tell(this.lamp?'已开启头灯':'头灯已关闭')}
   if(key==='scan'){
+   this.trackView=false;
    if(this.out>.32){this.tell('风雪太大，方向不可见');return}
    if(this.batt<5){this.tell('电量不足，无法读取信标');return}
    if(this.scan>0)return;
-   this.scan=12;this.batt-=5;this.tell('短时显示模拟方向，注意观察脚下')
+   this.scan=12;this.batt-=5;this.tell(inSea(this)?'仅显示鞍口的大致方位，岩缝需自行判断':'短时显示模拟方向，注意观察脚下')
   }
  }
  choose(ok){
@@ -98,16 +107,28 @@ class Trek{
   if(this.result)return;
   if(this.hold>0||this.fix>0){fr=side=0;this.auto=false}
   if(this.retreat>0){this.retreat=Math.max(0,this.retreat-dt);fr=-1;side=0;this.auto=false;run=false}
+  if(this.sea?.cleared&&this.z<210){
+   this.sea.cleared=false;
+   this.x=freeStone(this.g,this.x,this.z);
+   this.auto=false
+  }
+  if(this.sea&&!this.sea.entered&&this.z>=23){
+   this.sea.entered=true;
+   if(this.auto)this.yaw=0;
+   this.auto=false;this.scan=0;
+   this.tell('石海没有路迹。拖动转向，穿过远处的双岩。',6)
+  }
+  const field=inSea(this);
   let resting=Math.abs(fr)+Math.abs(side)<.06&&!this.auto;
   if(turn||looking||this.episode||this.bull)this.trackView=false;
   if(turn){this.yaw+=turn*1.64*dt;this.lookAt=this.t}
-  const desire=wrap(this.aim(3.3)-this.yaw);
+  const desire=field?0:wrap(this.aim(3.3)-this.yaw);
   if(this.auto){
-   if(!looking&&this.t-this.lookAt>1.5)this.yaw+=desire*dt*2.6;
+   if(!field&&!looking&&this.t-this.lookAt>1.5)this.yaw+=desire*dt*2.6;
    fr=1;side=0;run=false;
-  }else if(!looking&&fr>.12&&Math.abs(side)<.34&&this.t-this.lookAt>.84&&Math.abs(desire)<.91)this.yaw+=desire*dt*(this.hard?1.15:1.86);
+  }else if(!field&&!looking&&fr>.12&&Math.abs(side)<.34&&this.t-this.lookAt>.84&&Math.abs(desire)<.91)this.yaw+=desire*dt*(this.hard?1.15:1.86);
   if(!resting&&!looking&&this.t-this.lookAt>2)this.pitch=mix(this.pitch,this.slope(),dt*1.45);
-  let dir=this.retreat>0?Math.atan2(this.x-this.g.trail(this.z-3),3):this.auto?this.aim(2.75):this.yaw;
+  let dir=field?this.yaw:this.retreat>0?Math.atan2(this.x-this.g.trail(this.z-3),3):this.auto?this.aim(2.75):this.yaw;
   let motion=limit(Math.hypot(fr,side)),fast=run&&!this.caution&&motion>.15&&this.stamina>7;
   let speed=(fast?3.35:this.caution?1.34:2.2)*(this.rock?.84:1)*(this.spent?.41:1)*(this.heat<24?.79:1)*(this.hurt?.76:1);
   speed*=1-this.powderLoad*(this.bag.boots?.052:.109);
@@ -121,15 +142,23 @@ class Trek{
   drift+=(this.swipe*2.78+this.out*Math.sin(this.t*2)*2.05)*motion*(this.caution?.25:1);
   let dz=speed*(fr*Math.cos(dir)-side*Math.sin(dir)),dx=speed*(fr*Math.sin(dir)+side*Math.cos(dir))+drift;
   const px=this.x,pz=this.z,before=this.g.ground(px,pz);
-  this.z=limit(this.z+dz*dt,this.decision?this.end:this.gate);
-  this.x=this.g.moveX(this.x+dt*dx,this.z);
+  if(field){
+   crossField(this,dx*dt,dz*dt);
+   if(this.result)return;
+  }else{
+   this.z=limit(this.z+dz*dt,this.decision?this.end:this.gate);
+   const toX=this.g.moveX(this.x+dt*dx,this.z);
+   if(this.sea?.cleared&&this.z<215&&this.g.blocked(toX,this.z)){
+    this.z=pz;this.auto=false
+   }else this.x=toX
+  }
   leavePrint(this,px,pz);
   if(this.canAct&&this.auto)this.auto=false
-  this.best=Math.max(this.best,this.z);this.speed=motion*speed;
+  this.best=Math.max(this.best,this.z);this.speed=field?Math.hypot(this.x-px,this.z-pz)/dt:motion*speed;
   this.phase+=this.speed*dt*4.25;
   const alt=this.g.ground(this.x,this.z);
-  this.y=mix(this.y,alt+1.65-(this.caution?.15:0),dt*11);
-  this.offset=this.x-this.g.trail(this.z);let d=Math.abs(this.offset),edge=this.g.edge(this.z);
+  this.y=mix(this.y,(field?this.g.soleHeight(this.x,this.z):alt)+1.65-(this.caution?.15:0),dt*(field?7:11));
+  this.offset=this.x-(field?this.g.crest(this.z):this.g.trail(this.z));let d=Math.abs(this.offset),edge=field?18:this.g.edge(this.z);
   this.exposed=d>edge-.79;
   if(d>edge+.1){this.edgeTime+=dt;if(this.edgeTime>.8||d>edge+1.2){this.finish(this.knife||this.rock?'fall':'lost');return}}else this.edgeTime=0;
   const h=this.hard?1.25:1,ice=this.hail+this.flakes*.61;
@@ -160,7 +189,7 @@ class Trek{
   if(this.batt<=0)this.lamp=false;
   if(this.heat<=0)this.finish('cold');
   if(this.t>510)this.finish('time');
-  this.alert=this.exposed?'临近坡缘 · 退回路面':this.injuryCd>0?'跌伤 · 行动受限':this.steady<36?'脚下打滑 · 停步或开稳步':this.spent?'体力耗尽 · 请停步':this.heat<24?'失温危险 · 检查外套和补给':this.drink<17?'水分过低 · 打开背包':this.full<17?'饥饿 · 打开背包':this.dark>.57&&!this.lamp?'天色已暗 · 注意头灯电量':this.rain>.39&&!this.shell&&this.bag.shell?'衣服正在淋湿 · 穿外套':this.wind>13&&!this.caution?'强风 · 建议稳步':this.air<1&&!this.shell&&this.bag.shell?'气温过低 · 穿外套':this.t>445?'暴露时间过长':this.stamina<23?'体力不足 · 停下恢复':'';
+  this.alert=field&&fieldWarning(this)|| (this.exposed?'临近坡缘 · 退回路面':this.injuryCd>0?'跌伤 · 行动受限':this.steady<36?'脚下打滑 · 停步或开稳步':this.spent?'体力耗尽 · 请停步':this.heat<24?'失温危险 · 检查外套和补给':this.drink<17?'水分过低 · 打开背包':this.full<17?'饥饿 · 打开背包':this.dark>.57&&!this.lamp?'天色已暗 · 注意头灯电量':this.rain>.39&&!this.shell&&this.bag.shell?'衣服正在淋湿 · 穿外套':this.wind>13&&!this.caution?'强风 · 建议稳步':this.air<1&&!this.shell&&this.bag.shell?'气温过低 · 穿外套':this.t>445?'暴露时间过长':this.stamina<23?'体力不足 · 停下恢复':'');
  }
 }
 
@@ -219,7 +248,79 @@ function viewPrints(a){
  if(a.trackView){
   const steps=a.steps,q=steps[Math.max(0,steps.length-5)];
   a.trackYaw=Math.atan2(q[0]-a.x,q[1]-a.z);
-  const y=a.g.ground(q[0],q[1]);
+  const y=a.g.soleHeight(q[0],q[1]);
   a.trackPitch=Math.atan2(y-a.y,Math.max(1.6,Math.hypot(q[0]-a.x,q[1]-a.z)))-.19
  }
+}
+
+// The seed travels with the save. Retrying a chapter rolls fresh rock fractures.
+function freshRoll(){return 1+Math.floor(Math.random()*2147483646)}
+function inSea(a){return !!(a.sea?.entered&&!a.sea.cleared)}
+function freeStone(g,x,z){
+ if(!g.blocked(x,z))return x;
+ for(let r=.25;r<=28;r+=.25)for(const u of [x-r,x+r])
+  if(Math.abs(u-g.crest(z))<13&&!g.blocked(u,z))return u;
+ return x
+}
+function restoreField(a){
+ if(a.skyRoll)a.sky=a.skyRoll;
+ if(!a.sea)return;
+ if(a.z>=23)a.sea.entered=true;
+ if(a.z>=210)a.sea.cleared=true;
+ if(!inSea(a))return;
+ a.x=freeStone(a.g,a.x,a.z);a.y=a.g.soleHeight(a.x,a.z)+1.65;
+ if(a.cache)a.cache.x=freeStone(a.g,a.cache.x,a.cache.z);
+}
+// Stone collisions are two-dimensional. Manual diagonals can slide along a
+// rock. Cruise stops on contact and never infers the correct side to take.
+function crossField(a,dx,dz){
+ const s=a.sea,g=a.g;
+ let x=a.x+dx,z=Math.max(18,a.z+dz);
+ const saddle=(x,z)=>z<210||Math.abs(x-1.23)<2.78;
+ const clear=(x,z)=>saddle(x,z)&&!g.blocked(x,z);
+ if(!clear(x,z)||z===18&&dz<0){
+  s.bump=a.t+1.6;
+  if(a.auto){a.auto=false;return}
+  if(Math.abs(dx)>.0001&&clear(x,a.z))z=a.z;
+  else if(clear(a.x,z))x=a.x;
+  else return
+ }
+ const step=Math.hypot(x-a.x,z-a.z);
+ if(step<.000001)return;
+ const advance=z-a.z,across=Math.abs(x-g.crest(z)),behind=Math.max(0,a.best-z);
+ const closer=Math.abs(a.x-g.crest(a.z))-across;
+ a.x=x;a.z=z;s.walk+=step;
+ if(z>=210){
+  s.cleared=true;a.scan=0;a.yaw=a.aim(6);
+  a.tell('穿过双岩，脚下重新出现了路迹。',4);return
+ }
+ // Evidence of a wrong turn accumulates per distance actually walked, never
+ // per idle second. The return leg toward the ridge can undo an excursion.
+ s.wander=Math.max(0,s.wander+step-2.45*Math.max(0,z-a.best));
+ const back=behind>8&&advance<0,off=across>9.8&&closer<.1*step,loop=s.wander>26;
+ const risk=back||off||loop;
+ // Shuffling to and fro over the same few metres is not a recovery.
+ s.returning=advance>.42*step?(s.returning||0)+advance:0;
+ const recover=(closer>.25*step&&across>7)||(advance>.42*step&&across<10&&(!loop||s.returning>6.5||z>a.best));
+ const obscured=limit(a.fog*7+a.eyes*.7+a.out);
+ const rate=risk&&!recover?(.038+.026*obscured+(across>14?.035:0)+(behind>16?.016:0))*(a.hard?1.2:1):recover?-.084:-.009;
+ const old=s.doubt;
+ s.doubt=limit(old+step*rate);
+ if(old<.32&&s.doubt>=.32){s.turns++;a.auto=false}
+ if(old>=.15&&s.doubt<.15)a.tell('附近的岩脊又能认出来了。',2.7);
+ if(s.doubt>=1)a.finish('lost')
+}
+function fieldWarning(a){
+ const s=a.sea;
+ if(a.exposed)return '脚下是陡坡 · 留意山梁';
+ if(s.doubt>.7)return '即将迷失 · 停下辨认来路';
+ if(s.bump>a.t)return a.z<19?'回到了石海入口':a.z>206?'岩壁封住了山口 · 找双岩之间的缺口':'巨岩挡路 · 试试从侧面绕行';
+ if(s.doubt>=.32)return '方向不明 · 可回望足迹或定位';
+ if(Math.abs(a.offset)>11)return '石坡越来越陡 · 正在偏离山梁';
+ if(a.best-a.z>9)return '这片岩石似乎见过';
+ return ''
+}
+function saddleHint(a){
+ const d=wrap(Math.atan2(1.23-a.x,211-a.z)-a.yaw);
+ return Math.abs(d)>2.45?'鞍口在身后':d<-.31?'鞍口偏左':d>.31?'鞍口偏右':'鞍口在前方'
 }

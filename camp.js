@@ -18,9 +18,9 @@ function initTrail(a,prev,dice){
  const pages=[2,5,9,13,16],page=pages.indexOf(i);
  if(!i||i>=18)return;
  const id=page>=0?3:i===1||i===10?1:i===4||i===11?2:[1,2,4,4,5,5][Math.floor(dice()*6)];
- const k=i===1?30:i===4?51:i===15?66:i===16?108:106+Math.round(dice()*28);
- const z=a.species&&Math.abs(k-a.wildZ)<32?60:k;
- const x=a.g.trail(z)+(dice()>.5?1:-1)*.88;
+ const k=32+Math.round(dice()*167);
+ const z=a.species&&Math.abs(k-a.wildZ)<32?(a.wildZ<109?163:54):k;
+ const x=i===10?freeStone(a.g,a.g.crest(z)+dice()*12-6,z):a.g.trail(z)+(dice()>.5?1:-1)*.88;
  a.cache={id,z,x,page,used:false,roll:dice()};
 }
 function trailStats(a){
@@ -131,7 +131,7 @@ function doCraft(a,act){
  return ''
 }
 function canWait(a){
- return !!(a.tuned&&!a.episode&&!a.waited&&['squall','gust','rain','hail','flood','freeze'].includes(a.plan[0]?.type))
+ return !!(a.tuned&&!a.episode&&!a.waited&&['mist','squall','gust','rain','hail','flood','freeze'].includes(a.plan[0]?.type))
 }
 function waitOut(a){
  if(!canWait(a))return '当前没有可避开的天气。';
@@ -144,7 +144,7 @@ function waitOut(a){
 }
 function weatherLine(){
  const next=p.plan[0];
- const warnings={ice:'低温，留意暗冰。',rocks:'山坡有零星落石。',squall:'可能出现强风吹雪。',rain:'冷雨带正在靠近。',flood:'上游有降水，溪水可能上涨。',hail:'高处有冰雹云。',glare:'雪后转晴，反光强烈。',sun:'云层可能短暂散开。',gust:'山脊横风增强。',freeze:'电池低温掉电风险上升。'};
+ const warnings={mist:'局地有团雾，视野会骤缩。',ice:'低温，留意暗冰。',rocks:'山坡有零星落石。',squall:'可能出现强风吹雪。',rain:'冷雨带正在靠近。',flood:'上游有降水，溪水可能上涨。',hail:'高处有冰雹云。',glare:'雪后转晴，反光强烈。',sun:'云层可能短暂散开。',gust:'山脊横风增强。',freeze:'电池低温掉电风险上升。'};
  return (p.waited?'已避开预报的那阵天气。':warnings[next?.type]||'天气变化较快，请注意体力和衣物。')+' 本区后续天气预计为'+p.sky[2]+'。'
 }
 function radioPanel(){
@@ -179,7 +179,7 @@ function campBlock(a){
  return ''
 }
 function camp(){
- if(!active||paused||p.result||lesson&&lesson!=='base')return;
+ if(!active||paused||p.result||lesson&&lesson!=='base'&&lesson!=='sea')return;
  let msg=campBlock(p);if(msg){notify(msg,3);return}
  p.auto=false;p.campN++;save();campPanel()
 }

@@ -7,19 +7,31 @@ function drills(){
  const cards=Object.entries(eventInfo).filter(([k])=>k!=='powder').sort(([a],[b])=>{
   const first=['charge','flood','gust'];return (first.includes(a)?first.indexOf(a):3)-(first.includes(b)?first.indexOf(b):3)
  }).map(([key,[name,,i]])=>`<button data-test="${key}"><strong>${name}</strong><small>${chapters[i][0]}</small></button>`).join('');
- showModal('V6　/　独立演练不影响山程存档','险情演练',`
- <p class="drillCopy">选一幕进入山中。可以随时停步，拖动画面环顾四周。</p>
+ showModal('V7　/　独立演练不影响山程存档','险情演练',`
+ <button class="baseDrill seaWalk" data-test="sea"><svg><use href="#atlas"/></svg><span><strong>石海寻路</strong><small>岩块和险情每局变化，自己找路穿过双岩</small></span></button>
  <div class="seasonPair"><button class="baseDrill snowWalk" data-test="powder">${glyph('feet')} <span><strong>雪地留痕</strong><small>回望脚印，看新雪掩埋来路</small></span></button>
  <button class="baseDrill" data-test="base">${glyph('tent')} <span><strong>雪地营地</strong><small>捡气罐、化雪、烘衣、听电台</small></span></button></div>
  <div class="drillGrid">${cards}</div>`,[['返回开场',home,'secondary']],home);
  panel.classList.add('drillPanel');
  panel.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>beginDrill(b.dataset.test))
 }
-function beginDrill(type){lesson=type;launch(type==='base'?10:eventInfo[type][2])}
+function beginDrill(type){lesson=type;launch(type==='base'||type==='sea'?10:eventInfo[type][2])}
 function primeDrill(a,type){
+ if(type==='sea'){
+  a.sea.entered=true;a.z=a.best=36;a.x=1.1;a.yaw=0;a.pitch=.035;
+  a.y=a.g.soleHeight(a.x,a.z)+1.65;a.auto=false;a.species=0;
+  a.plan=rollEvents(pools[10],randSource(a.eventSeed),a.hard,true);
+  a.sky[0]='薄云';a.climate();a.startEnergy=a.batt;
+  return
+ }
  const base=type==='base';
  a.z=a.best=base?90:eventInfo[type][3];a.x=a.g.trail(a.z);
- a.y=a.g.ground(a.x,a.z)+1.65;a.pitch=a.slope();a.yaw=a.aim(7);
+ if(a.sea){
+  // Fixed lessons use a short, open shelf before the first wall.
+  a.z=a.best=base?31:type==='mist'?28:32;
+  a.x=1.1;a.sea.entered=true;a.sky[0]='薄云'
+ }
+ a.y=a.g.soleHeight(a.x,a.z)+1.65;a.pitch=a.slope();a.yaw=inSea(a)?0:a.aim(7);
  a.auto=!base;a.cache=null;a.climate();a.lamp=a.dark>.45;
  a.species=type==='charge'?1:0;a.wildZ=a.z+17;
  a.plan=a.species||base?[]:[{type,pos:a.z+.6,side:1,duration:1}];
@@ -37,11 +49,19 @@ function primeDrill(a,type){
   a.baseCamp=true;a.snow=.96;
   a.plan=[{type:'squall',pos:a.z+36,side:1,duration:1}];
   a.fuel=a.bag.gas=0;a.bag.water=0;
-  a.cache={id:1,x:a.g.trail(a.z+3.65)+.7,z:a.z+3.65,roll:.7,used:false};
+  a.cache={id:1,x:a.x+.34,z:a.z+3.65,roll:.7,used:false};
   a.pitch=-.29+a.slope()
  }
 }
 function pauseLesson(){
+ if(lesson==='sea'){
+  showModal('演练已暂停','石海寻路',
+   `<p>拖动画面调整朝向，点「直行」或用摇杆移动。寻找远处两根高岩柱之间的缺口。可以踩过矮岩，巨石得绕开。</p>
+   <p>持续偏离山梁或兜圈可能迷失。回望雪地足迹，或消耗 5% 电量辨认大致方位。白毛风期间定位失效。</p>
+   <p class="notice">虚构地形，不能作为现实导航依据。演练不会改动山程存档。</p>`,
+   [['继续演练',resume,'primary'],['换一片石海',()=>beginDrill('sea')],['其他演练',drills],['返回开场',home]],resume);
+  return
+ }
  const base=lesson==='base';
  showModal('演练已暂停',base?'雪地营地':eventInfo[lesson][0],
  `<p>${base?'靠近并查看眼前的遗留物，收下模拟气罐。点击右上角的帐篷打开营地。':eventInfo[lesson][1]}</p><p class="notice">演练不会改动背包、图鉴或正式山程。</p>`,
@@ -49,6 +69,7 @@ function pauseLesson(){
 }
 function lessonDone(a,type){
  if(a.result||a.z>=a.end)return true;
+ if(type==='sea')return a.sea.cleared;
  if(type==='base')return false;
  if(type==='powder')return a.t>=44;
  if(!a.resolved&&a.t<55)return false;
@@ -59,6 +80,17 @@ function lessonDone(a,type){
 function debrief(){
  active=false;
  const type=lesson,base=type==='base',q=eventInfo[type];
+ if(type==='sea'){
+  const end=p.sea.cleared?'穿过双岩':({lost:'迷失在石海',time:'暴露时间过长',fall:'从坡缘滑落',injury:'生命耗尽',hurt:'跌伤加重',cold:'严重失温',dry:'水分耗尽',hunger:'饥饿难行'})[p.result]||'提前收营';
+  const seconds=Math.floor(p.t);
+  showModal('演练复盘　/　九层石海',end,
+   `<p>用时 ${Math.floor(seconds/60)} 分 ${seconds%60} 秒，行走约 ${Math.round(p.sea.walk)} 米。途中 ${p.sea.turns} 次失去方向，遇到 ${p.incidents} 次突发事件。</p>
+   <p class="fact">生命 ${p.health}　体力 ${Math.ceil(p.stamina)}　保暖 ${Math.ceil(p.heat)}　电量 ${Math.ceil(p.batt)}%</p>
+   <p>反复折返会让相似的岩块越来越难辨认。风雪覆盖足迹后，靠原路找回方向也更困难。</p>
+   <p class="notice">距离及地形均为虚构。现实中禁止擅自穿越鳌太线。</p>`,
+   [['换一片石海',()=>beginDrill('sea'),'primary'],['其他演练',drills],['返回开场',home]],drills);
+  return
+ }
  const review={powder:'新雪填平了脚印。厚雪会拖慢行进，穿登山靴能减少额外消耗。驻足后可随时回望足迹。',flood:'道路被淹时，停步等待水位回落。水退后，石面仍会湿滑。',strap:'背带松脱时走动会加快体力流失，停下来系紧只需要 3 秒。',glare:'未戴雪镜时，雪面暴露达到上限后会延迟发作。戴上雪镜无法立刻消除已经累积的损伤。',squall:'风墙里视野和定位同时消失，继续移动会迅速消耗平衡与保暖。',charge:'继续靠近会触发冲撞。留出空间，让它自行离开。',freeze:'保护电池能减缓额外耗电，留给头灯、定位或天气电台使用。',rain:'外套可以减轻淋湿。如果衣服已经湿透，在山程模式里还能扎营烘干。'};
  const reason=p.result?'模拟行动中止':p.damage?'受伤 · 生命 −'+p.damage:
  type==='glare'&&(p.blind||p.latency)?'雪盲发作':type==='glare'?'眼睛受到保护':
@@ -75,13 +107,14 @@ function liveStatus(){
  $('interact').hidden=!action;
  if(action)hudText('interact',action);
  const alert=$('incident');
- const text=p.impact>0?p.lastHit+'　生命 −'+p.healthLoss:p.safety;
+ const disoriented=inSea(p)&&p.sea.doubt>=.32&&!p.safety&&p.impact<=0;
+ const text=p.impact>0?p.lastHit+'　生命 −'+p.healthLoss:p.safety||(disoriented?fieldWarning(p):'');
  alert.hidden=!text;
  if(text){
   const e=p.episode;
   alert.classList.toggle('hurt',p.impact>0);
   alert.querySelector('strong').textContent=text;
-  const progress=p.bull?.phase==='warn'?1-p.bull.t/2.25:e?.duration?1-e.t/e.duration:p.blind?p.blind/32:0;
+  const progress=disoriented?p.sea.doubt:p.bull?.phase==='warn'?1-p.bull.t/2.25:e?.duration?1-e.t/e.duration:p.blind?p.blind/32:0;
   alert.querySelector('span').textContent=p.hold>.1?'原地等待 '+Math.ceil(p.hold)+' 秒':p.retreat>0?'后撤中':'';
   alert.querySelector('i').style.transform='scaleX('+clamp(progress)+')';
   $('dispatch').hidden=$('threat').hidden=true
