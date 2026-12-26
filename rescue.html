@@ -8,9 +8,12 @@
 <meta name="theme-color" content="#15212a">
 <link rel="icon" href="ridge.svg">
 <link rel="preload" as="font" href="fonts/brush.woff" type="font/woff" crossorigin>
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="ui.css?v=8">
 <script defer src="simulation.js"></script>
-<script defer src="client.js"></script>
+<link rel="stylesheet" href="display.css?v=8">
+<script defer src="optics.js?v=8"></script>
+<script defer src="display.js?v=8"></script>
+<script defer src="client.js?v=8"></script>
 </head>
 <body>
 <svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -70,6 +73,7 @@
  <button id="interact" class="primary" hidden><kbd>E</kbd><span></span></button>
 </div>
 <div class="toptools">
+ <button id="quality" aria-label="画质设置">高清</button>
  <button class="icon" id="sound" aria-label="开启声音" title="开启声音"><svg><use href="#mute"/></svg></button>
  <button class="icon" id="fs" aria-label="全屏" title="全屏"><svg><use href="#full"/></svg></button>
  <button class="icon" id="pauseBtn" hidden aria-label="暂停" title="暂停"><svg><use href="#pause"/></svg></button>

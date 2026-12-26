@@ -1,9 +1,9 @@
 'use strict';
-const $=id=>document.getElementById(id), scene=$('scene'),fx=$('fx'),ctx=scene.getContext('2d',{alpha:false}),paint=fx.getContext('2d'), panel=$('panel');
+const $=id=>document.getElementById(id), scene=$('scene'),fx=$('fx'),paint=fx.getContext('2d'), panel=$('panel');
 let engine,ready=false,loadError=false,requested=false,active=false,hard=false,p,paused=false,cancelAction,screenName='';
-let msgUntil=0,tipUntil=13,mini=false,last=0,frameMs=0,drawAt=0,res=.87,prevHUD='',thermal=0,ambient=false;
+let msgUntil=0,tipUntil=13,mini=false,last=0,prevHUD='',thermal=0,ambient=false;
 let needsResize=false;
-let sprint=false,keys={},joystick=[0,0],thumb=null,look=null,lookTime=0,view=null,angle=0,camY=0,lean=0,nowT=0;
+let sprint=false,keys={},joystick=[0,0],thumb=null,look=null,lookTime=0,angle=0,camY=0,lean=0,nowT=0;
 const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const icon=(el,name)=>$(el).querySelector('use').setAttribute('href','#'+name);
 const short=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -16,7 +16,7 @@ function imgLoad(url){
 async function loadGame(){
  try{
   loadError=false;
-  const [mod,pic]=await Promise.all([fetch('ridge.wasm').then(r=>r.arrayBuffer()).then(a=>WebAssembly.instantiate(a,{})),imgLoad('horizon.jpg')]);
+  const [mod,pic]=await Promise.all([fetch('ridge.wasm?v=8').then(r=>r.arrayBuffer()).then(a=>WebAssembly.instantiate(a,{})),imgLoad('horizon.jpg')]);
   engine=mod.instance.exports;
   const tile=document.createElement('canvas');tile.width=4096;tile.height=1280;
   const g=tile.getContext('2d');g.drawImage(pic,0,0);
@@ -33,15 +33,7 @@ function notify(message,seconds=3.1){
  set('dispatch',message);msgUntil=(p?.t||0)+seconds;$('dispatch').hidden=false;
 }
 function resize(){
- if(!active)return;
- needsResize=false;
- let w=innerWidth,h=innerHeight;
- let scale=Math.min(Math.min(devicePixelRatio||1,1.4),Math.sqrt(448000*res/(w*h)));
- scene.width=Math.max(1,Math.floor(w*scale));scene.height=Math.max(1,Math.floor(h*scale));
- let fscale=Math.min(1,1500/Math.max(w,h));
- fx.width=Math.floor(w*fscale);fx.height=Math.floor(h*fscale);
- let buf=new Uint8ClampedArray(engine.memory.buffer,engine.buffer(),scene.width*scene.height*4);
- view=new ImageData(buf,scene.width,scene.height);
+ if(active)ridgeDisplay.resize(engine)
 }
 function begin(){
  requested=true;
@@ -53,7 +45,7 @@ function begin(){
  document.body.classList.add('active');
  $('hud').hidden=false;$('pauseBtn').hidden=false;$('cover').hidden=true;
  $('scene').style.transform='';$('loading').textContent='';$('vignette').style.background='';
- stepAt=0;beat=0;res=.93;frameMs=0;drawAt=0;tipUntil=14;msgUntil=0;last=performance.now();
+ stepAt=0;beat=0;tipUntil=14;msgUntil=0;last=performance.now();
  resize();updateHud();audioChange();draw();
 }
 function home(){
@@ -334,21 +326,13 @@ function draw(){
  let pitch=p.pitch+(Math.sin(p.phase*.5)*step*.004+Math.cos(p.t*31)*cold*.008)*swing;
  let yaw=p.yaw+Math.sin(p.t*35)*cold*.009*swing;
  let warm=p.stage===5&&p.near;
- let st=performance.now();
- engine.render(scene.width,scene.height,lensLength(),p.x,p.y+bob,p.z,yaw,pitch,p.t,p.fog,p.storm,p.dark,p.snow,Number(p.lamp),p.wind);
- ctx.putImageData(view,0,0);
  const rot=(Math.sin(p.phase*.5)*.21*step+p.gust*p.bias*(p.caution?.43:1.65)+(1-p.steady/100)*Math.sin(p.t*3.1)*1.1)*swing;
- scene.style.transform='scale(1.045) rotate('+rot+'deg)';
+ const args=[scene.width,scene.height,lensLength(),p.x,p.y+bob,p.z,yaw,pitch,p.t,p.fog,p.storm,p.dark,p.snow,Number(p.lamp),p.wind];
+ ridgeDisplay.paint(engine,args,rot,false);
  snowfield();
- const cost=performance.now()-st;
- frameMs=frameMs?frameMs*.8+cost*.2:cost;
- if(p.t>.45&&p.t>drawAt){
-  drawAt=p.t+(frameMs>66?.72:2.9);
-  if(frameMs>42&&res>.29){res=Math.max(.29,res*(frameMs>72?.51:.72));needsResize=true}
-  else if(frameMs<24&&res<1.58){res=Math.min(1.58,res*1.21);needsResize=true}
- }
 }
 let lastHud=0,prevDraw=0;
+ridgeDisplay.controls();
 function loop(now){
  requestAnimationFrame(loop);
  if(!active||paused||p.result)return;

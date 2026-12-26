@@ -26,11 +26,20 @@ function record(key){
  if(finds[key])return;
  let snap='';
  try{
-  const cv=document.createElement('canvas');cv.width=380;cv.height=214;
-  const factor=Math.min(scene.width/380,scene.height/214),w=380*factor,h=214*factor;
+  const cv=document.createElement('canvas'),g=cv.getContext('2d');
+  const factor=Math.min(scene.width/16,scene.height/9),w=16*factor,h=9*factor;
   const u=key[0]==='a'?engine.wildX():.5,v=key[0]==='a'?engine.wildY():.5;
-  cv.getContext('2d').drawImage(scene,limit(scene.width*u-w/2,scene.width-w),limit(scene.height*v-h/2,scene.height-h),w,h,0,0,380,214);
-  snap=cv.toDataURL('image/jpeg',.84)
+  const x=limit(scene.width*u-w/2,scene.width-w),y=limit(scene.height*v-h/2,scene.height-h);
+  // Leave room in localStorage for all 16 records and the journey save.
+  for(const n of [56,40,28]){
+   const scale=Math.min(n,Math.max(1,Math.floor(factor)));
+   cv.width=16*scale;cv.height=9*scale;
+   g.imageSmoothingQuality='high';
+   g.drawImage(ridgeDisplay.source(),x,y,w,h,0,0,cv.width,cv.height);
+   snap=cv.toDataURL('image/webp',.85);
+   if(!snap.startsWith('data:image/webp'))snap=cv.toDataURL('image/jpeg',.84);
+   if(snap.length<=116000)break
+  }
  }catch{}
  finds[key]={place:p.info[0],clock:p.clock,snap};
  try{localStorage.setItem(fieldKey,JSON.stringify(finds))}catch{finds[key].snap='';try{localStorage.setItem(fieldKey,JSON.stringify(finds))}catch{}}
@@ -40,7 +49,7 @@ function observe(){
  if(lesson||p.out>.3||p.eyes>.5)return;
  const step=Math.min(.18,Math.max(0,p.elapsed-observedAt));observedAt=p.elapsed;
  if(p.species&&!p.passed&&!p.recorded){
-  const inFrame=engine.visibleAnimal()>=Math.max(10,scene.width*scene.height*.000078);
+  const inFrame=engine.visibleAnimal()>=Math.max(10,engine.probePixels()*.000078);
   p.focus=inFrame?p.focus+step:0;
   if(p.focus>.46){p.recorded=true;record('a'+p.species)}
  }
@@ -49,7 +58,7 @@ function observe(){
   if(region!==p.i||finds[id])continue;
   let x=engine.trail(z)+off,dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz);
   let rel=wrap(Math.atan2(dx,dz)-p.yaw),dy=h+(region===15?12:engine.ground(x,z))-p.y;
-  let ok=dist<(region===15?50:region===4?41:28)&&dist*p.fog<1.96&&engine.sightCount(i)>=Math.max(11,scene.width*scene.height*.00015)&&Math.abs(rel)<Math.atan(scene.width*.43/lensLength())&&Math.abs(Math.atan2(dy,dist)-p.pitch)<Math.atan(scene.height*.4/lensLength());
+  let ok=dist<(region===15?50:region===4?41:28)&&dist*p.fog<1.96&&engine.sightCount(i)>=Math.max(11,engine.probePixels()*.00015)&&Math.abs(rel)<Math.atan(scene.width*.43/lensLength())&&Math.abs(Math.atan2(dy,dist)-p.pitch)<Math.atan(scene.height*.4/lensLength());
   spotTimers[id]=ok?(spotTimers[id]||0)+step:0;
   if(spotTimers[id]>.62)record(id)
  }

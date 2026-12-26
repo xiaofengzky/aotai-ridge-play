@@ -1,9 +1,9 @@
 'use strict';
-const $=id=>document.getElementById(id), scene=$('scene'),fx=$('fx'),ctx=scene.getContext('2d',{alpha:false}),paint=fx.getContext('2d'), panel=$('panel');
+const $=id=>document.getElementById(id), scene=$('scene'),fx=$('fx'),paint=fx.getContext('2d'), panel=$('panel');
 let engine,ready=false,loadError=false,requested=false,active=false,hard=false,p,paused=false,cancelAction,screenName='';
-let msgUntil=0,tipUntil=13,mini=false,last=0,frameMs=0,drawAt=0,res=.87,prevHUD='',thermal=0,ambient=false;
+let msgUntil=0,tipUntil=13,mini=false,last=0,prevHUD='',thermal=0,ambient=false;
 let needsResize=false;
-let sprint=false,keys={},joystick=[0,0],thumb=null,look=null,lookTime=0,view=null,angle=0,camY=0,lean=0,nowT=0;
+let sprint=false,keys={},joystick=[0,0],thumb=null,look=null,lookTime=0,angle=0,camY=0,lean=0,nowT=0;
 const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const icon=(el,name)=>$(el).querySelector('use').setAttribute('href','#'+name);
 const short=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -20,15 +20,7 @@ function notify(message,seconds=3.1){
  set('dispatch',message);msgUntil=(p?.t||0)+seconds;$('dispatch').hidden=false;
 }
 function resize(){
- if(!active)return;
- needsResize=false;
- let w=innerWidth,h=innerHeight;
- let scale=Math.min(Math.min(devicePixelRatio||1,1.4),Math.sqrt(448000*res/(w*h)));
- scene.width=Math.max(1,Math.floor(w*scale));scene.height=Math.max(1,Math.floor(h*scale));
- let fscale=Math.min(1,1500/Math.max(w,h));
- fx.width=Math.floor(w*fscale);fx.height=Math.floor(h*fscale);
- let buf=new Uint8ClampedArray(engine.memory.buffer,engine.buffer(),scene.width*scene.height*4);
- view=new ImageData(buf,scene.width,scene.height);
+ if(active)ridgeDisplay.resize(engine)
 }
 function resume(){
  if(panel.open)panel.close();
@@ -98,7 +90,7 @@ function sync(){
 for(let b of document.querySelectorAll('[data-hard]'))b.onclick=()=>{if(!loading){hard=b.dataset.hard==='1';sync()}};
 async function getEngine(){
  if(engine)return;
- const bytes=await fetch('mountain.wasm?v=7').then(r=>r.arrayBuffer());
+ const bytes=await fetch('mountain.wasm?v=8').then(r=>r.arrayBuffer());
  const loaded=await WebAssembly.instantiate(bytes,{});engine=loaded.instance.exports;wasmModule=loaded.module;
  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=512;
  let c=canvas.getContext('2d');c.font='bold 106px serif';c.textBaseline='middle';c.textAlign='center';
@@ -164,7 +156,7 @@ async function launch(i,restore=false){
   if(lesson)primeDrill(p,lesson);
   observedAt=p.elapsed;spotTimers={};
   $('log').classList.toggle('dot',newFind);
-  rumbleTime=signalTime=0;lastSave=p.t;prevDraw=lastHud=frameMs=stepAt=beat=msgUntil=0;drawAt=p.t+.12;res=.86;
+  rumbleTime=signalTime=0;lastSave=p.t;prevDraw=lastHud=stepAt=beat=msgUntil=0;
   tipUntil=i===0?9:-1;document.body.classList.add('active');
   $('cover').hidden=true;$('hud').hidden=false;$('atlasHUD').hidden=!!lesson;$('log').hidden=!!lesson||!!detour;$('camp').hidden=!!lesson&&lesson!=='base'&&lesson!=='sea';$('pauseBtn').hidden=false;
   active=true;resize();updateHud();draw();loading=false;curtain.hidden=true;save();
@@ -537,21 +529,15 @@ function draw(){
  if(p.trackView){yaw=p.trackYaw;pitch=p.trackPitch}
  engine.animal(p.species&&!p.passed?p.species:0,p.wildZ,p.watch);
  syncObjects();
- let st=performance.now();
- engine.render(scene.width,scene.height,lensLength(),p.x,p.y+bob,p.z,yaw,pitch,p.elapsed,p.fog,p.storm,p.dark,p.snow,Number(p.lamp),p.wind);
- ctx.putImageData(view,0,0);observe();
  const rot=(Math.sin(p.phase*.5)*.21*step+p.gust*p.bias*(p.caution?.43:1.65)+(1-p.steady/100)*Math.sin(p.t*3.1)*1.1)*swing;
- scene.style.transform='scale(1.045) rotate('+rot+'deg)';
+ const args=[scene.width,scene.height,lensLength(),p.x,p.y+bob,p.z,yaw,pitch,p.elapsed,p.fog,p.storm,p.dark,p.snow,Number(p.lamp),p.wind];
+ const observeNow=!lesson&&!detour&&((p.species&&!p.recorded&&!p.passed&&Math.abs(p.wildZ-p.z)<27)||
+   sights.some(([i,z],j)=>i===p.i&&!finds['s'+j]&&Math.abs(z-p.z)<52));
+ if(ridgeDisplay.paint(engine,args,rot,observeNow))observe();
  snowfield();elementsFX();
- const cost=performance.now()-st;
- frameMs=frameMs?frameMs*.8+cost*.2:cost;
- if(p.t>.45&&p.t>drawAt){
-  drawAt=p.t+(frameMs>66?.72:2.9);
-  if(frameMs>42&&res>.29){res=Math.max(.29,res*(frameMs>72?.51:.72));needsResize=true}
-  else if(frameMs<24&&res<1.58){res=Math.min(1.58,res*1.21);needsResize=true}
- }
 }
 let lastHud=0,prevDraw=0;
+ridgeDisplay.controls();
 function loop(now){
  requestAnimationFrame(loop);
  if(!active||paused||p.result)return;

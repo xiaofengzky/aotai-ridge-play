@@ -4,7 +4,7 @@ function setSky(target,pic){
  const work=document.createElement('canvas');work.width=2560;work.height=800;
  const g=work.getContext('2d');g.drawImage(pic,0,0);
  new Uint8Array(target.memory.buffer,target.backdrop(),2560*800*4).set(g.getImageData(0,0,2560,800).data);
- work.width=1;work.height=1
+ work.width=1;work.height=1;target.skyUpdated()
 }
 // Build a contiguous strip at a time and recycle the two landscape buffers.
 function preload(i){
@@ -50,7 +50,7 @@ function forward(){
  p.lookAt=old.lookAt-old.t;p.speed=old.speed;p.scan=old.scan;p.hurt=old.hurt;
  p.offset=old.offset;p.edgeTime=old.edgeTime;
  p.phase=old.phase;
- drawAt=.9;stepAt=stepAt-old.t;beat-=old.t;
+ stepAt=stepAt-old.t;beat-=old.t;
  tipUntil=msgUntil=-1;signalTime=rumbleTime=0;
  needsResize=true;
  save();preload(i+1);updateHud()

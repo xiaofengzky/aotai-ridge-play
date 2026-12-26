@@ -9,7 +9,7 @@ html,body{margin:0;background:#0c1822;color:#fdfdf9;font:16px/1.6 "PingFang SC",
 #scene{z-index:-4;cursor:grab}
 #scene:active{cursor:grabbing}
 #fx{z-index:-3}#vignette{z-index:-2}
-#cover{background:linear-gradient(90deg,#050f18dc,#06121db5 22%,#0a18254a 49%,transparent 74%),linear-gradient(0deg,#06121bcb,transparent 24%,transparent 80%,#0713215e),url('cover.webp') 50% 50%/cover no-repeat}
+#cover{background:linear-gradient(90deg,#050f18dc,#06121db5 22%,#0a18254a 49%,transparent 74%),linear-gradient(0deg,#06121bcb,transparent 24%,transparent 80%,#0713215e),url('cover.webp?v=8') 72% 50%/cover no-repeat}
 svg{width:1.32em;height:1.32em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
 button,a{color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button{display:inline-flex;align-items:center;justify-content:center;gap:.55em;background:none;border:0;padding:0;font:inherit;cursor:pointer;transition:.19s;background-clip:padding-box;letter-spacing:.025em;pointer-events:auto;white-space:nowrap}
@@ -117,7 +117,7 @@ article{padding:32px}
 }
 @media(max-width:760px) and (orientation:portrait){
  :root{--pad:6vw}
- #cover{background:linear-gradient(0deg,#040e17ef 0%,#05101bcc 39%,#07152275 58%,transparent 79%,#0c19234a 94%,#121f289c),url(portrait.webp) 50% 46%/cover no-repeat}
+ #cover{background:linear-gradient(0deg,#040e17ef 0%,#05101bcc 39%,#07152275 58%,transparent 79%,#0c19234a 94%,#121f289c),url(portrait.webp?v=8) 50% 46%/cover no-repeat}
  .identity,.toptools{top:max(16px,calc(env(safe-area-inset-top) + 6px));height:38px;gap:9px}
  .identity{font-size:18px}.identity img{width:36px}.identity span{display:none}
  .icon{width:37px;height:37px}
