@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>鳌太线 · 风雪搜救</title>
+<meta name="description" content="第一人称山地搜救警示游戏。未经批准严禁穿越鳌太线。所有地形、角色和事件均为虚构，不提供真实导航。">
+<meta name="theme-color" content="#15212a">
+<link rel="icon" href="ridge.svg">
+<link rel="preload" as="font" href="fonts/brush.woff" type="font/woff" crossorigin>
+<link rel="stylesheet" href="ui.css">
+<script defer src="simulation.js"></script>
+<script defer src="client.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="alarm" viewBox="0 0 24 24"><path d="M10.3 4.2a2 2 0 0 1 3.4 0l8.1 14A1.9 1.9 0 0 1 20 21H4a1.9 1.9 0 0 1-1.8-2.8z"/><path d="M12 9v4.8M12 17v.1" stroke-width="2.35"/></symbol>
+<symbol id="speak" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6M16 15l6-6"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+<symbol id="sm" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3.5" d="M8.5 5v14M15.5 5v14"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4l13 8-13 8z"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 5.8A14.6 14.6 0 0 0 2 4v15a14 14 0 0 1 10 1.7A14 14 0 0 1 22 19V4a14 14 0 0 0-10 1.8zm0 0v14.4"/></symbol>
+<symbol id="repair" viewBox="0 0 24 24"><path d="M20 10h-6V4h-4v6H4v4h6v6h4v-6h6z"/></symbol>
+<symbol id="temp" viewBox="0 0 24 24"><path d="M14.7 13.5V5a3 3 0 1 0-6 0v8.5a4.8 4.8 0 1 0 6 0Z"/><path d="M11.7 8v9"/><circle cx="11.7" cy="17" r="1.3" fill="currentColor"/></symbol>
+<symbol id="energy" viewBox="0 0 24 24"><path d="m14 2-10 12h7l-1 8 10-12h-7z"/></symbol>
+<symbol id="wind" viewBox="0 0 24 24"><path d="M2 8h10a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.4-3.2M4 16h9a3 3 0 1 1-3.1 3"/></symbol>
+<symbol id="battery" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M23 11v2m-17-3v4m4-4v4m4-4v4"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="coat" viewBox="0 0 24 24"><path d="m9 3-5 3-3 11 4 1 2-7-1 10h12l-1-10 2 7 4-1-3-11-5-3M9 3l3 5 3-5H9Zm3 5v13"/></symbol>
+<symbol id="flash" viewBox="0 0 24 24"><path d="m9 12 5-5 3 3-5 5zm-1.5-1.5 6 6-3.8 1.2-4 4-3-3 4-4zM15 3V1m4 4 2-2m0 6h2"/></symbol>
+<symbol id="food" viewBox="0 0 24 24"><path d="M7 3h10v4l2 2v11H5V9l2-2zM7 7h10M9 14h6m-3-3v6"/></symbol>
+<symbol id="feet" viewBox="0 0 24 24"><path d="M4 3h7l1 8 4 3 5 1v5H3V10zM4 16l7 1h10m-11-4 2-2m-3-1 2-2"/></symbol>
+<symbol id="signal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+<symbol id="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3" stroke-width="2.3"/></symbol>
+</svg>
+<main id="game">
+<canvas id="scene"></canvas><canvas id="fx"></canvas><div id="vignette"></div>
+<div id="cover">
+ <div class="identity"><img src="ridge.svg" alt="">云上秦岭<span>搜救模拟</span></div>
+ <section class="intro">
+  <div class="logotype"><h1>鳌太线</h1><span>风雪<br>搜救</span></div>
+  <div class="warning"><svg><use href="#alarm"/></svg>禁止擅自穿越鳌太线</div>
+  <p>鳌太线大部分位于太白山自然保护区核心区。未经批准擅自进入属于违法行为，已有多人遇难。</p>
+  <p class="role">一名违规穿越者失联了。最后一条语音里，只有风声。你是搜救队员，找到他，陪他撑到增援抵达。</p>
+  <div class="choices" aria-label="模拟难度"><span>难度</span><button data-hard="0" aria-pressed="true">严酷</button><button data-hard="1" aria-pressed="false">极寒</button></div>
+  <div class="row"><button id="start" class="primary"><svg><use href="#play"/></svg><span>开始搜救</span></button><button class="secondary help"><svg><use href="#book"/></svg>操作指南</button></div>
+  <div id="loading" role="status"></div>
+ </section>
+ <footer><a href="./index.html" style="color:white;text-decoration:none">返回长篇徒步</a><button class="about"><svg><use href="#i"/></svg>现实与模拟</button></footer>
+</div>
+<div id="hud" hidden>
+ <div class="task"><div class="label"><b id="sector">高山草甸</b><span id="watch">14:30</span></div><strong id="mission"></strong><small id="hint"></small></div>
+ <div id="weather"><span><svg><use href="#temp"/></svg><b id="air"></b></span><span><svg><use href="#wind"/></svg><b id="gust"></b></span><span><svg><use href="#battery"/></svg><b id="batt"></b></span></div>
+ <div id="marker" hidden><span></span><b></b></div>
+ <div id="crosshair"></div>
+ <div id="dispatch" role="status" hidden></div>
+ <div id="threat" hidden></div>
+ <div id="vital"><div id="heat"><svg><use href="#temp"/></svg><span>保暖</span><i><u></u></i><b></b></div><div id="stamina"><svg><use href="#energy"/></svg><span>体力</span><i><u></u></i><b></b></div><div id="steady"><svg><use href="#feet"/></svg><span>平衡</span><i><u></u></i><b></b></div><div id="patient"><svg><use href="#repair"/></svg><span>时限</span><i><u></u></i><b></b></div></div>
+ <div id="pad" aria-label="虚拟摇杆"><span></span></div>
+ <div id="actions">
+   <button id="scan" title="短时搜索信标"><svg><use href="#signal"/></svg><span>定位</span><kbd>Q</kbd></button>
+   <button id="shell" title="穿上防水外层"><svg><use href="#coat"/></svg><span>穿外套</span><kbd>F</kbd></button>
+   <button id="gel" title="补充体力"><svg><use href="#food"/></svg><span>补给 ×2</span><kbd>R</kbd></button>
+   <button id="lamp" title="开关头灯"><svg><use href="#flash"/></svg><span>头灯</span><kbd>L</kbd></button>
+   <button id="brace" title="切换稳步"><svg><use href="#feet"/></svg><span>稳步</span><kbd>空格</kbd></button>
+ </div>
+ <div class="guide" id="firstHint"><span class="pc">WASD 移动　拖动环顾　空格稳步　E 互动</span><span class="touch">左手摇杆移动，右手拖动环顾</span></div>
+ <button id="interact" class="primary" hidden><kbd>E</kbd><span></span></button>
+</div>
+<div class="toptools">
+ <button class="icon" id="sound" aria-label="开启声音" title="开启声音"><svg><use href="#mute"/></svg></button>
+ <button class="icon" id="fs" aria-label="全屏" title="全屏"><svg><use href="#full"/></svg></button>
+ <button class="icon" id="pauseBtn" hidden aria-label="暂停" title="暂停"><svg><use href="#pause"/></svg></button>
+</div>
+<dialog id="panel" aria-labelledby="panelTitle"><article><button class="icon" id="close" aria-label="关闭"><svg><use href="#cross"/></svg></button><div id="type"></div><h2 id="panelTitle"></h2><div id="text"></div><div id="options"></div></article></dialog>
+</main>
+</body>
+</html>

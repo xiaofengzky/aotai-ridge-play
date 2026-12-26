@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>鳌太线 · 山野长行</title>
+<meta name="description" content="从塘口村到南塬村的第一人称秦岭山地警示游戏。参考卫星高程重建远山，路面与情节为模拟。禁止擅自穿越鳌太线。">
+<meta name="theme-color" content="#15212a">
+<link rel="icon" href="ridge.svg">
+<link rel="preload" as="font" href="fonts/brush.woff" type="font/woff" crossorigin>
+<link rel="stylesheet" href="long.css">
+<script defer src="chapters.js"></script>
+<script defer src="trek.js"></script>
+<script defer src="outfit.js"></script>
+<script defer src="field.js"></script>
+<script defer src="stream.js"></script>
+<script defer src="camp.js"></script>
+<script defer src="hazards.js"></script>
+<script defer src="mountain-ui.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="rain" viewBox="0 0 24 24"><path d="M12 2Q4 11 5 15a7 7 0 0 0 14 0Q20 11 12 2ZM8.5 15Q9 18 12 18"/></symbol>
+<symbol id="alarm" viewBox="0 0 24 24"><path d="M10.3 4.2a2 2 0 0 1 3.4 0l8.1 14A1.9 1.9 0 0 1 20 21H4a1.9 1.9 0 0 1-1.8-2.8z"/><path d="M12 9v4.8M12 17v.1" stroke-width="2.35"/></symbol>
+<symbol id="speak" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6M16 15l6-6"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+<symbol id="sm" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3.5" d="M8.5 5v14M15.5 5v14"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4l13 8-13 8z"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 5.8A14.6 14.6 0 0 0 2 4v15a14 14 0 0 1 10 1.7A14 14 0 0 1 22 19V4a14 14 0 0 0-10 1.8zm0 0v14.4"/></symbol>
+<symbol id="repair" viewBox="0 0 24 24"><path d="M20 10h-6V4h-4v6H4v4h6v6h4v-6h6z"/></symbol>
+<symbol id="temp" viewBox="0 0 24 24"><path d="M14.7 13.5V5a3 3 0 1 0-6 0v8.5a4.8 4.8 0 1 0 6 0Z"/><path d="M11.7 8v9"/><circle cx="11.7" cy="17" r="1.3" fill="currentColor"/></symbol>
+<symbol id="energy" viewBox="0 0 24 24"><path d="m14 2-10 12h7l-1 8 10-12h-7z"/></symbol>
+<symbol id="wind" viewBox="0 0 24 24"><path d="M2 8h10a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.4-3.2M4 16h9a3 3 0 1 1-3.1 3"/></symbol>
+<symbol id="battery" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M23 11v2m-17-3v4m4-4v4m4-4v4"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="coat" viewBox="0 0 24 24"><path d="m9 3-5 3-3 11 4 1 2-7-1 10h12l-1-10 2 7 4-1-3-11-5-3M9 3l3 5 3-5H9Zm3 5v13"/></symbol>
+<symbol id="flash" viewBox="0 0 24 24"><path d="m9 12 5-5 3 3-5 5zm-1.5-1.5 6 6-3.8 1.2-4 4-3-3 4-4zM15 3V1m4 4 2-2m0 6h2"/></symbol>
+<symbol id="food" viewBox="0 0 24 24"><path d="M7 3h10v4l2 2v11H5V9l2-2zM7 7h10M9 14h6m-3-3v6"/></symbol>
+<symbol id="feet" viewBox="0 0 24 24"><path d="M4 3h7l1 8 4 3 5 1v5H3V10zM4 16l7 1h10m-11-4 2-2m-3-1 2-2"/></symbol>
+<symbol id="signal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+<symbol id="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3" stroke-width="2.3"/></symbol>
+</svg>
+<main id="game">
+<canvas id="scene"></canvas><canvas id="fx"></canvas><div id="vignette"></div>
+<div id="cover">
+ <div class="identity"><img src="ridge.svg" alt="">云上秦岭<span>徒步警示模拟</span></div>
+ <section class="intro">
+ <div class="logotype"><h1>鳌太线</h1><span>山野<br>长行</span></div>
+ <div class="road">塘口村<i></i>拔仙台<i></i>南塬村</div>
+ <div class="warning"><svg><use href="#alarm"/></svg>禁止擅自穿越鳌太线</div>
+ <p>鳌太线绝大部分位于太白山自然保护区核心区。未经批准穿越属于违法行为，已有多人遇难。</p>
+ <p class="role">5 个模拟日　·　连续行走　·　约 50 分钟</p>
+ <div class="choices" aria-label="模拟难度"><span>难度</span><button data-hard="0" aria-pressed="true">严酷</button><button data-hard="1" aria-pressed="false">极寒</button><button id="drills">险情演练</button></div>
+ <div class="row"><button id="start" class="primary"><svg><use href="#play"/></svg><span id="startText">选购装备</span></button><button class="secondary" id="bookBtn"><svg><use href="#book"/></svg>山野图鉴</button></div>
+ <div id="trailStatus"><span id="loading" role="status"></span><button id="repack" hidden>重新备装</button></div>
+ </section>
+ <footer><button class="about"><svg><use href="#i"/></svg>实景与模拟</button><button class="help">操作指南</button><a href="rescue.html" id="legacy">短篇 · 风雪搜救</a></footer>
+ <div class="caption">秦岭主脊　/　游戏画面</div>
+</div>
+<div id="hud" hidden>
+ <div class="task"><div class="label"><b id="sector">高山草甸</b><span id="watch">14:30</span></div><strong id="mission"></strong><small id="hint"></small><div id="bar"><i></i></div></div>
+ <div id="weather"><span><svg><use href="#temp"/></svg><b id="air"></b></span><span><svg><use href="#wind"/></svg><b id="gust"></b></span><span><svg><use href="#battery"/></svg><b id="batt"></b></span></div>
+ <div id="weatherEye" hidden></div><div id="incident" hidden role="status"><strong></strong><span></span><i></i></div>
+ <div id="marker" hidden><span></span><b></b></div>
+ <div id="crosshair"></div>
+ <div id="dispatch" role="status" hidden></div>
+ <div id="threat" hidden></div>
+ <div id="healthStrip"><svg viewBox="0 0 24 24"><path d="M12 21 3 12Q-1 3 8 4L12 7 16 4Q25 3 21 12Z"/></svg><span>生命</span><i><u></u></i><b>100</b></div>
+ <div id="vital"><div id="fullness"><svg><use href="#food"/></svg><span>饱腹</span><i><u></u></i><b></b></div><div id="drink"><svg><use href="#rain"/></svg><span>水分</span><i><u></u></i><b></b></div><div id="heat"><svg><use href="#temp"/></svg><span>保暖</span><i><u></u></i><b></b></div><div id="stamina"><svg><use href="#energy"/></svg><span>体力</span><i><u></u></i><b></b></div><div id="steady"><svg><use href="#feet"/></svg><span>平衡</span><i><u></u></i><b></b></div><div id="dry"><svg><use href="#rain"/></svg><span>干燥</span><i><u></u></i><b></b></div></div>
+ <div id="pad" aria-label="虚拟摇杆"><span></span></div>
+ <div id="actions">
+ <button id="go" title="自动行进或停步"><svg><use href="#play"/></svg><span>行进</span><kbd>G</kbd></button>
+   <button id="scan" title="短时搜索信标"><svg><use href="#signal"/></svg><span>定位</span><kbd>Q</kbd></button>
+   <button id="shell" title="切换防水外层"><svg><use href="#coat"/></svg><span>穿外套</span><kbd>F</kbd></button>
+   <button id="gel" title="打开背包"><svg viewBox="0 0 24 24"><path d="M5 8a7 5 0 0 1 14 0v13H5zM9 4V2h6v2m-7 17v-8h8v8m-8-5h8m-7-8h6"/></svg><span>背包</span><kbd>R</kbd></button>
+   <button id="lamp" title="开关头灯"><svg><use href="#flash"/></svg><span>头灯</span><kbd>L</kbd></button>
+   <button id="brace" title="切换稳步"><svg><use href="#feet"/></svg><span>稳步</span><kbd>空格</kbd></button>
+ </div>
+ <div class="guide" id="firstHint"><span class="pc">WASD 移动　拖动环顾　G 自动行进　E 互动</span><span class="touch">左侧摇杆移动　点「行进」自动走</span></div>
+ <button id="interact" class="primary" hidden><kbd>E</kbd><span></span></button>
+</div>
+<div class="toptools">
+ <button class="icon" id="camp" title="扎营休整 C" hidden aria-label="扎营休整"><svg viewBox="0 0 24 24"><path d="M2 20 14 3M10 3 22 20M4 20H20M8 20l4-7 4 7"/></svg></button>
+ <button class="icon" id="log" hidden aria-label="山野图鉴"><svg><use href="#book"/></svg></button><button class="icon" id="sound" aria-label="开启声音" title="开启声音"><svg><use href="#mute"/></svg></button>
+ <button class="icon" id="fs" aria-label="全屏" title="全屏"><svg><use href="#full"/></svg></button>
+ <button class="icon" id="pauseBtn" hidden aria-label="暂停" title="暂停"><svg><use href="#pause"/></svg></button>
+</div>
+<div id="curtain" hidden><b></b><span></span></div><dialog id="panel" aria-labelledby="panelTitle"><article><button class="icon" id="close" aria-label="关闭"><svg><use href="#cross"/></svg></button><div id="type"></div><h2 id="panelTitle"></h2><div id="text"></div><div id="options"></div></article></dialog>
+</main>
+</body>
+</html>

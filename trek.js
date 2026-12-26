@@ -1,0 +1,158 @@
+'use strict';
+const limit=(a,u=1)=>Math.min(u,Math.max(0,a)), wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const mix=(x,y,f)=>x+(y-x)*limit(f),two=n=>String(n).padStart(2,'0');
+const dayAt=i=>i<4?1:i<9?2:i<13?3:i<16?4:5;
+const dayTime=[6,8.4,11.5,15.6,6.2,8.9,11.7,14.1,17.6,6,9.7,13.1,15.7,6.2,10.6,14.9,6.2,10.1,14.5];
+const END=240;
+class Trek{
+ constructor(g,index,hard,prior,notify,initial,run){
+  this.g=g;this.i=index;this.hard=hard;this.info=chapters[index];this.tell=notify;
+  this.sky=this.info[1].split(' ');this.species=population[index];this.day=dayAt(index);
+  this.gate=9;
+  this.wildZ=index===0?40:index===4?91:index===3?118:104;
+  this.rock=[5,7,9,10,11,12,14,15].includes(index);
+  this.high=index>=4&&index<=15;this.knife=[5,7,9,14].includes(index);
+
+  Object.assign(this,{t:0,x:g.trail(0),z:0,y:0,yaw:0,pitch:0,phase:0,speed:0,best:0,stamina:100,heat:100,steady:100,wet:0,injuryCd:0,hurt:0,wetness:0,tip:0,spent:false,shell:false,lamp:false,caution:false,auto:false,scan:0,cool:0,edgeTime:0,decision:false,passed:false,scared:false,noticed:false,watch:0,seen:0,read:-1,lookAt:0,batt:hard?72:100,uses:hard?1:2,chapterMistakes:0,wildTime:-1,result:'',windMax:0,tempMin:99,seed:Math.random()*6,late:0});
+  this.bag={...(prior?.bag||initial||packSet(1000))};
+  this.full=this.drink=100;this.bruises=0;this.recorded=false;this.focus=0;this.elapsed=0;
+  this.decision=index!==0;
+  this.shell=!!this.bag.shell;
+  if(prior){
+   for(const k of ['heat','wet','stamina','steady','batt','full','drink','lamp','caution','hurt','injuryCd','phase','elapsed'])if(Number.isFinite(prior[k])||typeof prior[k]==='boolean')this[k]=prior[k];
+   this.shell=!!this.bag.shell&&prior.shell!==false;
+   this.from=prior.skyEnd||null;
+   this.spent=this.stamina<1;
+   if(!prior.bag){this.hurt=0;this.stamina=Math.max(this.stamina,65);this.heat=Math.max(this.heat,60)}
+  }
+  planRegion(this,prior,run);
+  this.y=g.ground(this.x,0)+1.65;this.yaw=this.aim(7);this.pitch=this.slope();this.climate();
+ }
+ get end(){return endOf(this.i)}
+ get part(){return this.z<this.end*.317?0:this.z<this.end*.67?1:2}
+ get node(){return this.info[4+this.part].split('|')}
+ get clock(){const m=Math.floor((dayTime[this.i]+(this.best/this.end)*((dayTime[this.i+1]||17.8)>dayTime[this.i]?((dayTime[this.i+1]||17.8)-dayTime[this.i]):3.2))*60+this.late/3+this.minuteShift);
+  return '第'+this.day+'日 '+two(Math.floor(m/60))+':'+two(m%60)}
+ get canAct(){return !this.decision&&this.z>=this.gate-.3}
+ get safeToWait(){return this.species&&this.wildTime>=0&&!this.passed}
+ aim(d){return Math.atan2(this.g.trail(this.z+d)-this.x,d)}
+ slope(){let d=6;return Math.atan2(this.g.ground(this.g.trail(this.z+d),this.z+d)-this.g.ground(this.x,this.z),d)-.11}
+ get stats(){return {run:this.run,health:this.health,uv:this.uv,latency:this.latency,blind:this.blind,eyeRest:this.eyeRest,guard:this.guard,records:this.records.slice(),damage:this.damage,...trailStats(this),used:this.t,low:this.tempMin,wind:this.windMax,hurt:this.hurt,bruises:this.bruises,miss:this.chapterMistakes,observed:this.recorded?this.species:0,scared:this.scared,heat:this.heat,batt:this.batt,stamina:this.stamina,wet:this.wet,shell:this.shell,full:this.full,drink:this.drink,bag:{...this.bag},steady:this.steady,injuryCd:this.injuryCd,lamp:this.lamp,caution:this.caution,phase:this.phase,elapsed:this.elapsed,skyEnd:Object.fromEntries(['fog','rain','dark','flakes','storm','hail','air','snow','wind'].map(k=>[k,this[k]]))}}
+ climate(){
+  const h=this.hard,t=this.t,z=this.i?this.best:this.best*END/this.end,s=this.seed;
+  const f=limit((z+.35*this.late+Math.sin(t*.067+s)*6-28)/154)*2;
+  const k=Math.min(1,Math.floor(f)),a=weather[this.sky[k]],b=weather[this.sky[k+1]],v=n=>mix(a[n],b[n],f-k);
+  const altitude=this.high?this.i===8?5:9:this.i>1&&this.i<4||this.i===16?4:0;
+  this.weather=this.sky[Math.round(f)];
+  this.air=Math.round(v(0)+2-altitude-(h?3:0));this.bias=Math.sin(t*.39+s)+.35*Math.sin(t*.71+1.92);
+  this.gust=limit((Math.sin(.75*t+s)+.24*Math.sin(t*1.47)-.11)*1.42)*limit(v(1)/11);
+  this.wind=v(1)*(h?1.23:1)+this.gust*(this.knife?11:6);
+  this.fog=v(2)*(.82+.36*Math.sin(.177*t+s))*(h?1.27:1);
+  if(this.i===15)this.fog*=.36;
+  this.rain=v(3);this.flakes=v(4);this.dark=v(5);this.storm=v(6);this.hail=v(7);
+  this.snow=limit((this.high&&this.i>8?.18:0)+v(4)*.62+this.hail*.26);
+  if(this.baseCamp)this.snow=.96;
+  if(this.from&&z<23){
+    const w=limit(z/23);
+    for(const key in this.from)this[key]=mix(this.from[key],this[key],w*w*(3-2*w));
+    this.air=Math.round(this.air)
+  }
+  this.windMax=Math.max(this.windMax,Math.round(this.wind));this.tempMin=Math.min(this.air,this.tempMin)
+ }
+ finish(c){this.result=c;this.auto=false}
+ action(key){
+  if(this.result)return;
+  if(key==='go'){
+   if(this.out>.64||this.hold>.05||this.fix>0||this.retreat>0){this.tell('暂时无法自动行走');return}
+   if(this.canAct){this.tell('请先阅读村口告示');return}
+
+   this.auto=!this.auto;
+   this.tell(this.auto?'自动行进中，仍需管理装备和体力':'已驻足，可拖动环顾')
+  }
+  if(key==='brace'){this.caution=!this.caution;this.tell(this.caution?'稳步已开启，减速并降低失衡风险':'已恢复正常步幅')}
+  if(key==='shell'){if(!this.bag.shell){this.tell('这次没有带防风雨外套。');return}this.shell=!this.shell;this.tell(this.shell?'穿好外层，减轻风雨造成的热量流失':'收起外层，体力消耗稍有下降')}
+  if(key==='lamp'){if(!this.lamp&&this.batt<1){this.tell('电量不足');return}this.lamp=!this.lamp;this.tell(this.lamp?'已开启头灯':'头灯已关闭')}
+  if(key==='scan'){
+   if(this.out>.32){this.tell('风雪太大，方向不可见');return}
+   if(this.batt<5){this.tell('电量不足，无法读取信标');return}
+   if(this.scan>0)return;
+   this.scan=12;this.batt-=5;this.tell('短时显示模拟方向，注意观察脚下')
+  }
+ }
+ choose(ok){
+  if(this.decision)return;
+  if(!ok){
+   this.chapterMistakes++;this.heat-=this.hard?21:14;this.steady=Math.max(12,this.steady-38);this.stamina=limit(this.stamina-24,100);this.late+=22;
+   if(this.i===0){this.finish('ban');return}
+   if(this.heat<=0){this.finish('cold');return}
+  }
+  this.decision=true;
+ }
+ tick(dt,fr,side,run,turn,looking){
+  if(this.result||!(dt>0))return;
+  this.t+=dt;this.elapsed+=dt;this.injuryCd=Math.max(0,this.injuryCd-dt);this.scan=Math.max(0,this.scan-dt);this.climate();
+  wildlifeStep(this,dt);weatherStep(this,dt);
+  if(this.result)return;
+  if(this.hold>0||this.fix>0){fr=side=0;this.auto=false}
+  if(this.retreat>0){this.retreat=Math.max(0,this.retreat-dt);fr=-1;side=0;this.auto=false;run=false}
+  let resting=Math.abs(fr)+Math.abs(side)<.06&&!this.auto;
+  if(turn){this.yaw+=turn*1.64*dt;this.lookAt=this.t}
+  const desire=wrap(this.aim(3.3)-this.yaw);
+  if(this.auto){
+   if(!looking&&this.t-this.lookAt>1.5)this.yaw+=desire*dt*2.6;
+   fr=1;side=0;run=false;
+  }else if(!looking&&fr>.12&&Math.abs(side)<.34&&this.t-this.lookAt>.84&&Math.abs(desire)<.91)this.yaw+=desire*dt*(this.hard?1.15:1.86);
+  if(!resting&&!looking&&this.t-this.lookAt>2)this.pitch=mix(this.pitch,this.slope(),dt*1.45);
+  let dir=this.retreat>0?Math.atan2(this.x-this.g.trail(this.z-3),3):this.auto?this.aim(2.75):this.yaw;
+  let motion=limit(Math.hypot(fr,side)),fast=run&&!this.caution&&motion>.15&&this.stamina>7;
+  let speed=(fast?3.35:this.caution?1.34:2.2)*(this.rock?.84:1)*(this.spent?.41:1)*(this.heat<24?.79:1)*(this.hurt?.76:1);
+  if(this.eyes>.1)speed*=1-this.eyes*.46;
+  if(this.retreat>0)speed=3.64;
+  if(this.injuryCd>1.96&&this.retreat<=0)speed=0;
+  riskMotion(this,dt,motion,fast);
+  if(this.result)return;
+  let gust=this.gust*limit((this.wind-5)/12);
+  let drift=gust*this.bias*(this.knife?1.55:.68)*(this.caution?.16:1)*(this.hard?1.27:1)*motion;
+  drift+=(this.swipe*2.78+this.out*Math.sin(this.t*2)*2.05)*motion*(this.caution?.25:1);
+  let dz=speed*(fr*Math.cos(dir)-side*Math.sin(dir)),dx=speed*(fr*Math.sin(dir)+side*Math.cos(dir))+drift;
+  let before=this.g.ground(this.x,this.z);
+  this.z=limit(this.z+dz*dt,this.decision?this.end:this.gate);
+  this.x=this.g.moveX(this.x+dt*dx,this.z);
+  if(this.canAct&&this.auto)this.auto=false
+  this.best=Math.max(this.best,this.z);this.speed=motion*speed;
+  this.phase+=this.speed*dt*4.25;
+  const alt=this.g.ground(this.x,this.z);
+  this.y=mix(this.y,alt+1.65-(this.caution?.15:0),dt*11);
+  this.offset=this.x-this.g.trail(this.z);let d=Math.abs(this.offset),edge=this.g.edge(this.z);
+  this.exposed=d>edge-.79;
+  if(d>edge+.1){this.edgeTime+=dt;if(this.edgeTime>.8||d>edge+1.2){this.finish(this.knife||this.rock?'fall':'lost');return}}else this.edgeTime=0;
+  const h=this.hard?1.25:1,ice=this.hail+this.flakes*.61;
+  let strain=(this.rock?3.5:0)+(fast?(this.rock?28:8):0)+gust*(this.knife?28:13)+ice*6+(this.dark>.6&&!this.lamp?10:0)+(this.stamina<25?10:0)+(this.exposed?20:0);
+  if(this.bag.boots)strain*=.74;
+  if(this.drink<18)strain+=3;if(this.full<12)strain+=2;
+  this.steady=limit(this.steady+dt*(resting?19:this.caution?9-strain*.26*h:6-strain*motion*h),100);
+  if(this.steady<=0){
+   this.injuryCd=3;this.steady=49;this.heat-=6;this.stamina=limit(this.stamina-15,100);this.hurt++;this.bruises++;this.auto=false;hit(this,23,'滑倒受伤');if(this.result)return;
+   if(this.hurt>1){this.finish('hurt');return}
+  }
+  let climb=limit((alt-before)/dt,1.5);
+  let drain=(fast?6.7:this.caution?.33:.47)+(this.high?.15:0)+climb*.35+this.wind*.006+(this.shell?.06:0);
+  this.full=limit(this.full-dt*(.043+motion*.047+(fast?.046:0))*(this.hard?1.08:1),100);
+  this.drink=limit(this.drink-dt*(.048+motion*.058+(fast?.08:0)+Math.max(this.air,0)*.0016)*(this.hard?1.08:1),100);
+  if(this.drink<=0||this.full<=0){this.finish(this.drink<=0?'dry':'hunger');return}
+  this.stamina=limit(this.stamina+dt*(resting?this.drink<23||this.full<20?2.7:6.5:-drain*motion*h*(this.full<20?1.46:1)),100);
+  if(this.stamina<=.1&&!this.spent){this.auto=false;this.spent=true;this.tell('体力耗尽。停步或使用补给。')}
+  if(this.stamina>=23)this.spent=false;
+  this.wet=limit(this.wet+dt*((this.rain+.21*this.flakes)*(this.shell?.00065:.013)+(fast?.007:0)-(this.storm<.21?.003:.00045)));
+  let chill=(.009+Math.max(0,(10-this.air))*.009+this.wind*.0075+this.hail*.112)*(this.shell?.55:1.36)+this.wet*.34;
+  if(this.bag.fleece)chill*=.54;
+  if(this.bag.hat)chill*=this.wind>8?.71:.87;
+  if(this.full<18)chill*=1.38;
+  this.heat=limit(this.heat+dt*((this.air>7&&this.wet<.15?.082:0)-chill*h),100);
+  this.batt=limit(this.batt-dt*(.011+(this.lamp?.37:0)),100);
+  if(this.batt<=0)this.lamp=false;
+  if(this.heat<=0)this.finish('cold');
+  if(this.t>510)this.finish('time');
+  this.alert=this.exposed?'临近坡缘 · 退回路面':this.injuryCd>0?'跌伤 · 行动受限':this.steady<36?'脚下打滑 · 停步或开稳步':this.spent?'体力耗尽 · 请停步':this.heat<24?'失温危险 · 检查外套和补给':this.drink<17?'水分过低 · 打开背包':this.full<17?'饥饿 · 打开背包':this.dark>.57&&!this.lamp?'天色已暗 · 注意头灯电量':this.rain>.39&&!this.shell&&this.bag.shell?'衣服正在淋湿 · 穿外套':this.wind>13&&!this.caution?'强风 · 建议稳步':this.air<1&&!this.shell&&this.bag.shell?'气温过低 · 穿外套':this.t>445?'暴露时间过长':this.stamina<23?'体力不足 · 停下恢复':'';
+ }
+}
