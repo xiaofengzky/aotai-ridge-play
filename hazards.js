@@ -2,13 +2,14 @@
 const endOf=i=>i===0?56:240;
 const journeyRatio=(i,z)=>limit(((i===0?0:56+(i-1)*240)+z)/(56+18*240));
 const eventInfo={
+ powder:['雪地留痕','雪越积越厚，脚步慢下来。停住后可回望身后的脚印，看风雪抹掉来路。',13,67],
  charge:['羚牛过境','保持距离，别追赶。受惊的成年个体可能突然冲过来。',4,69],
  squall:['白毛风','起风后雪粒会贴地横扫。风墙里强行移动会失衡，定位会短暂失效。',13,71],
  glare:['雪盲风险','日光被雪面反射。游戏内累计暴露后，视野会延迟变白、模糊。',11,81],
  rocks:['滚石','碎石接连横穿路面。留意第二波和第三波。',7,92],
  ice:['暗冰','薄冰会反射冷光，急走或奔跑容易滑倒。',10,72],
  flood:['溪水骤涨','溪水盖住地面，贸然涉水会浸湿衣物并损失生命。',1,79],
- gust:['山脊横风','迎风的一侧传来呼啸。走动时会被推向坡边。',5,90],
+ gust:['山脊横风','风掠过树梢和脚边的草丛，横风会把行走中的人推向坡边。',3,90],
  hail:['急雹','风里夹着硬冰粒。忽略防护会损失生命。',6,82],
  freeze:['电池受冷','低温加快耗电，头灯与定位共用电池。',9,125],
  strap:['背带松脱','背包偏向一侧，没系好之前越急越费力。',2,101],
@@ -113,6 +114,9 @@ function wildlifeStep(a,dt){
   a.incidents++
  }
  const b=a.bull;b.t+=dt;
+ const ox=b.x,oz=b.z,previousYaw=b.yaw;
+ // The rush is aimed once. Side-stepping after it begins can avoid contact.
+ const turn=()=>face(a.x-b.x,a.z-b.z,4.6);
  const dist=()=>Math.hypot(a.x-b.x,a.z-b.z);
  const setPhase=phase=>{b.phase=phase;b.t=0};
  const face=(x,z,f)=>{b.yaw+=wrap(Math.atan2(z,x)-b.yaw)*limit(dt*f)};
@@ -123,35 +127,48 @@ function wildlifeStep(a,dt){
   a.wildTime+=dt;a.watch=limit(a.wildTime/14);
   const f=limit(a.watch*1.52);
   b.x=a.g.trail(b.z)-4.51+9.22*f*f*(3-2*f);
-  b.step+=dt*3.7;
+  b.low=.09+.06*Math.sin(b.t*2.4);
   if(dist()<10.8&&a.watch<.7){setPhase('warn');b.start=a.z}
   else if(a.watch>=1)done();
  }else if(b.phase==='warn'){
   a.watch=limit(a.watch+dt*.057);
-  face(a.x-b.x,a.z-b.z,3.4);b.low=limit(b.t*.95);b.step+=dt*2;
+  turn();
+  b.low=limit((b.t-.29)*1.13)*(.88+.096*Math.sin(b.t*8.5));
+  if(b.t>1.87)b.low=mix(b.low,1,(b.t-1.87)/.38);
   if(a.z<b.start-1.3||dist()>12){setPhase('leave')}
   else if(b.t>2.25){
    if(a.z<=b.start+.3&&dist()>8)setPhase('leave');
    else{
     a.scared=true;
     const dx=a.x-b.x,dz=a.z-b.z,d=Math.max(.01,dist());b.vx=dx/d;b.vz=dz/d;
-    b.range=d+2.1;b.run=0;setPhase('rush')
+    b.range=d+2.1;b.yaw=Math.atan2(dz,dx);b.run=0;setPhase('rush')
    }
   }
  }else if(b.phase==='rush'){
-  const speed=3.55+Math.min(4,b.t*5);
-  b.step+=dt*13;b.x+=b.vx*dt*speed;b.z+=b.vz*dt*speed;b.run+=dt*speed;
+  const speed=2.5+Math.min(5.35,b.t*7.7);
+  b.low=.87+.073*Math.cos(b.step);b.x+=b.vx*dt*speed;b.z+=b.vz*dt*speed;b.run+=dt*speed;
   if(!b.hit&&dist()<1.46){
    b.hit=true;hit(a,43,'被撞倒');a.auto=false;a.retreat=.82;
    a.injuryCd=2.6;a.steady=Math.max(20,a.steady-44);a.stamina=Math.max(0,a.stamina-25)
   }
-  if(b.run>b.range||b.t>3.25)setPhase('leave')
+  if(b.hit||b.run>b.range||b.t>3.25){
+   b.stopSpeed=b.hit?.65:speed;setPhase('brake')
+  }
+ }else if(b.phase==='brake'){
+  const u=limit(b.t/.57),step=dt*b.stopSpeed*(1-u)**2;
+  b.x+=b.vx*step;b.z+=b.vz*step;b.low=limit(.89-u*.78);
+  if(b.t>.54)setPhase('leave')
  }else{
   a.watch=limit(a.watch+dt*.22);
-  b.low=limit(b.low-1.5*dt);b.step+=dt*7;
-  face(1,.43,4);b.z+=dt*.94;b.x+=dt*2.16;
+  b.low=limit(b.low-1.5*dt);
+  face(1,.43,5.2);
+  const ds=2.58*dt*limit(b.t*2.36);
+  b.x+=Math.cos(b.yaw)*ds;b.z+=Math.sin(b.yaw)*ds;
   if(b.t>5||b.x-a.g.trail(b.z)>7)done()
  }
+ const stride=Math.hypot(b.x-ox,b.z-oz),turnArc=Math.abs(wrap(b.yaw-previousYaw))*.36;
+ b.step+=(stride+turnArc)*(b.phase==='rush'?2.19:4.65);
+ b.pace=mix(b.pace??.7,limit((stride+turnArc)/dt/1.13),dt*12)
 }
 // Snow blindness is modeled as accumulated daylight exposure and delayed symptoms.
 // The time scale, duration and all health units are fictional.
@@ -190,7 +207,7 @@ function weatherStep(a,dt){
     a.weather='雪后放晴';a.snow=mix(a.snow,1,u);a.dark*=1-u;a.fog*=1-u*.97;a.storm*=1-u;a.rain*=1-u;a.flakes*=1-u;
     break;
    case 'flood':
-    a.flood=u;a.rain=Math.max(a.rain,u*.93);a.safety='水声变大，浑水漫上路面';break;
+    a.flood=u;a.rain=Math.max(a.rain,u*.93);a.safety=u<.48?(t<4?'溪水声变大了':'水位回落中'):'浑水漫上路面';break;
    case 'ice':
     a.glass=u;a.air=Math.min(a.air,-2);a.safety=a.caution?'暗冰 · 稳步中':'地面结了一层薄冰';break;
    case 'hail':
@@ -232,9 +249,10 @@ function weatherStep(a,dt){
    a.episode=null;a.hold=0;a.fix=0;a.safety='';a.tumble=null;
   }
  }
+ settleSnow(a,dt);
  snowEyes(a,dt);
  a.windMax=Math.max(a.windMax,Math.round(a.wind));a.tempMin=Math.min(a.air,a.tempMin);
- if(a.bull?.phase==='warn')a.safety='前方传来刨地声';
+ if(a.bull?.phase==='warn')a.safety=a.bull.t<.62?'羚牛停下，转向了你':a.bull.t<1.79?'前蹄刨地 · 正在低头':'肩背压低，准备冲撞';
  if(a.bull?.phase==='rush'&&!a.bull.hit)a.safety='冲撞！后撤或侧移';
  if(!a.safety&&a.blind>0)a.safety='雪盲 · 视线模糊';
  else if(!a.safety&&a.uv>63&&!a.guard&&!a.eyeRest)a.safety='雪面反光刺眼';

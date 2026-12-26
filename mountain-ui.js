@@ -4,10 +4,13 @@ let lesson=null;
 function drills(){
  if(loading)return;
  active=false;
- const cards=Object.entries(eventInfo).map(([key,[name,,i]])=>`<button data-test="${key}"><strong>${name}</strong><small>${chapters[i][0]}</small></button>`).join('');
- showModal('独立模拟　/　不影响山程存档','险情演练',`
- <p class="drillCopy">选一幕直接进入山中。演练会自动起步，留意画面中的变化，尝试不同的应对方式。</p>
- <button class="baseDrill" data-test="base">${glyph('tent')} <span><strong>雪地营地</strong><small>拾取气罐、化雪、烘衣、调谐电台</small></span></button>
+ const cards=Object.entries(eventInfo).filter(([k])=>k!=='powder').sort(([a],[b])=>{
+  const first=['charge','flood','gust'];return (first.includes(a)?first.indexOf(a):3)-(first.includes(b)?first.indexOf(b):3)
+ }).map(([key,[name,,i]])=>`<button data-test="${key}"><strong>${name}</strong><small>${chapters[i][0]}</small></button>`).join('');
+ showModal('V6　/　独立演练不影响山程存档','险情演练',`
+ <p class="drillCopy">选一幕进入山中。可以随时停步，拖动画面环顾四周。</p>
+ <div class="seasonPair"><button class="baseDrill snowWalk" data-test="powder">${glyph('feet')} <span><strong>雪地留痕</strong><small>回望脚印，看新雪掩埋来路</small></span></button>
+ <button class="baseDrill" data-test="base">${glyph('tent')} <span><strong>雪地营地</strong><small>捡气罐、化雪、烘衣、听电台</small></span></button></div>
  <div class="drillGrid">${cards}</div>`,[['返回开场',home,'secondary']],home);
  panel.classList.add('drillPanel');
  panel.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>beginDrill(b.dataset.test))
@@ -21,6 +24,11 @@ function primeDrill(a,type){
  a.species=type==='charge'?1:0;a.wildZ=a.z+17;
  a.plan=a.species||base?[]:[{type,pos:a.z+.6,side:1,duration:1}];
  a.startEnergy=a.batt;
+ if(type==='powder'){
+  a.powderRun=true;a.surfaceSnow=.06;a.plan=[];a.caution=true;a.lamp=false;
+  settleSnow(a,0)
+ }
+ if(type==='flood'){a.yaw+=.37;a.pitch-=.14;a.lookAt=2}
  if(type==='glare'){a.guard=false;a.uv=91}
  if(type==='freeze')a.caution=true;
  if(type==='rain')a.shell=false;
@@ -42,6 +50,7 @@ function pauseLesson(){
 function lessonDone(a,type){
  if(a.result||a.z>=a.end)return true;
  if(type==='base')return false;
+ if(type==='powder')return a.t>=44;
  if(!a.resolved&&a.t<55)return false;
  if(type==='glare'&&(a.latency>0||a.blind>25))return false;
  a.finishAt??=a.t+1.75;
@@ -50,10 +59,10 @@ function lessonDone(a,type){
 function debrief(){
  active=false;
  const type=lesson,base=type==='base',q=eventInfo[type];
- const review={strap:'背带松脱时走动会加快体力流失，停下来系紧只需要 3 秒。',glare:'未戴雪镜时，雪面暴露达到上限后会延迟发作。戴上雪镜无法立刻消除已经累积的损伤。',squall:'风墙里视野和定位同时消失，继续移动会迅速消耗平衡与保暖。',charge:'继续靠近会触发冲撞。留出空间，让它自行离开。',freeze:'保护电池能减缓额外耗电，留给头灯、定位或天气电台使用。',rain:'外套可以减轻淋湿。如果衣服已经湿透，在山程模式里还能扎营烘干。'};
+ const review={powder:'新雪填平了脚印。厚雪会拖慢行进，穿登山靴能减少额外消耗。驻足后可随时回望足迹。',flood:'道路被淹时，停步等待水位回落。水退后，石面仍会湿滑。',strap:'背带松脱时走动会加快体力流失，停下来系紧只需要 3 秒。',glare:'未戴雪镜时，雪面暴露达到上限后会延迟发作。戴上雪镜无法立刻消除已经累积的损伤。',squall:'风墙里视野和定位同时消失，继续移动会迅速消耗平衡与保暖。',charge:'继续靠近会触发冲撞。留出空间，让它自行离开。',freeze:'保护电池能减缓额外耗电，留给头灯、定位或天气电台使用。',rain:'外套可以减轻淋湿。如果衣服已经湿透，在山程模式里还能扎营烘干。'};
  const reason=p.result?'模拟行动中止':p.damage?'受伤 · 生命 −'+p.damage:
  type==='glare'&&(p.blind||p.latency)?'雪盲发作':type==='glare'?'眼睛受到保护':
- type==='charge'?(p.scared?'避开冲撞':'安全避让'):type==='freeze'?'电量消耗 '+Math.ceil(p.startEnergy-p.batt)+'%':
+ type==='powder'?'风雪渐停':type==='charge'?(p.scared?'避开冲撞':'安全避让'):type==='freeze'?'电量消耗 '+Math.ceil(p.startEnergy-p.batt)+'%':
  type==='rain'?'衣物干燥 '+Math.round((1-p.wet)*100)+'%':type==='sun'?'保暖恢复 '+Math.round(p.heat-55):'演练结束';
  showModal('演练复盘　/　'+(base?'雪地营地':q[0]),reason,
  `<p>${base?'化雪制水 '+p.melted+' 份，剩余气量 '+p.fuel+'%。':review[type]||q[1]}</p>
@@ -62,7 +71,7 @@ function debrief(){
  [['再来一次',()=>beginDrill(type),'primary'],['其他演练',drills],['返回开场',home]],drills)
 }
 function liveStatus(){
- const action=p.canAct?'阅读告示':cautionLabel(p)||(nearby(p)?'查看遗留物':'');
+ const action=p.canAct?'阅读告示':cautionLabel(p)||(nearby(p)?'查看遗留物':peekLabel(p));
  $('interact').hidden=!action;
  if(action)hudText('interact',action);
  const alert=$('incident');
@@ -83,8 +92,21 @@ function liveStatus(){
 function syncObjects(){
  const b=p.bull,r=p.tumble,c=p.cache;
  if(b)engine.bull(1,b.x,b.z,b.yaw,b.low,b.step);else engine.bull(0,0,0,0,0,0);
+ if(b){
+  const warn=b.phase==='warn',rush=b.phase==='rush',brake=b.phase==='brake';
+  const paw=warn?limit((b.t-.48)*2.1,2):0;
+  const glance=warn?wrap(Math.atan2(p.z-b.z,p.x-b.x)-b.yaw):0;
+  engine.posture(b.pace??1,Math.min(.48,Math.max(-.48,glance)),paw,
+   rush?limit(b.t*3.7):brake?limit(1-b.t*3.5):0,brake?1-limit(b.t/.57):0)
+ }else engine.posture(1,0,0,0,0);
  if(r)engine.tumble(r.x,r.z,r.h,r.spin,r.r);else engine.tumble(0,0,0,0,0);
  engine.surface(p.glass,p.flood);
+ const motion=typeof weakMotion!=='undefined'&&weakMotion?.22:1;
+ engine.elements(p.rain,p.swipe?mix(-1,Math.sign(p.swipe),Math.abs(p.swipe)):-1,motion,(p.episode?.origin||0)+8.8);
+ engine.tracksBegin();
+ for(const [x,z,yaw,side,fill,d] of p.steps){
+  engine.track(x,z,yaw,side,d*limit((.88-(p.snowFill-fill))*1.56))
+ }
  if(c&&!c.used)engine.parcel(c.id,c.x,c.z);else engine.parcel(0,0,0);
  scene.style.filter=p.eyes>.01?'blur('+Math.round(p.eyes*9)+'px) contrast('+(1-.63*p.eyes)+')':''
 }

@@ -25,6 +25,8 @@ class Trek{
    this.spent=this.stamina<1;
    if(!prior.bag){this.hurt=0;this.stamina=Math.max(this.stamina,65);this.heat=Math.max(this.heat,60)}
   }
+  this.steps=[];this.stepGap=0;this.snowFill=0;this.trackView=false;
+  this.surfaceSnow=prior?.skyEnd?.snow??null;
   planRegion(this,prior,run);
   this.y=g.ground(this.x,0)+1.65;this.yaw=this.aim(7);this.pitch=this.slope();this.climate();
  }
@@ -63,6 +65,7 @@ class Trek{
  action(key){
   if(this.result)return;
   if(key==='go'){
+   this.trackView=false;
    if(this.out>.64||this.hold>.05||this.fix>0||this.retreat>0){this.tell('暂时无法自动行走');return}
    if(this.canAct){this.tell('请先阅读村口告示');return}
 
@@ -96,6 +99,7 @@ class Trek{
   if(this.hold>0||this.fix>0){fr=side=0;this.auto=false}
   if(this.retreat>0){this.retreat=Math.max(0,this.retreat-dt);fr=-1;side=0;this.auto=false;run=false}
   let resting=Math.abs(fr)+Math.abs(side)<.06&&!this.auto;
+  if(turn||looking||this.episode||this.bull)this.trackView=false;
   if(turn){this.yaw+=turn*1.64*dt;this.lookAt=this.t}
   const desire=wrap(this.aim(3.3)-this.yaw);
   if(this.auto){
@@ -106,6 +110,7 @@ class Trek{
   let dir=this.retreat>0?Math.atan2(this.x-this.g.trail(this.z-3),3):this.auto?this.aim(2.75):this.yaw;
   let motion=limit(Math.hypot(fr,side)),fast=run&&!this.caution&&motion>.15&&this.stamina>7;
   let speed=(fast?3.35:this.caution?1.34:2.2)*(this.rock?.84:1)*(this.spent?.41:1)*(this.heat<24?.79:1)*(this.hurt?.76:1);
+  speed*=1-this.powderLoad*(this.bag.boots?.052:.109);
   if(this.eyes>.1)speed*=1-this.eyes*.46;
   if(this.retreat>0)speed=3.64;
   if(this.injuryCd>1.96&&this.retreat<=0)speed=0;
@@ -115,9 +120,10 @@ class Trek{
   let drift=gust*this.bias*(this.knife?1.55:.68)*(this.caution?.16:1)*(this.hard?1.27:1)*motion;
   drift+=(this.swipe*2.78+this.out*Math.sin(this.t*2)*2.05)*motion*(this.caution?.25:1);
   let dz=speed*(fr*Math.cos(dir)-side*Math.sin(dir)),dx=speed*(fr*Math.sin(dir)+side*Math.cos(dir))+drift;
-  let before=this.g.ground(this.x,this.z);
+  const px=this.x,pz=this.z,before=this.g.ground(px,pz);
   this.z=limit(this.z+dz*dt,this.decision?this.end:this.gate);
   this.x=this.g.moveX(this.x+dt*dx,this.z);
+  leavePrint(this,px,pz);
   if(this.canAct&&this.auto)this.auto=false
   this.best=Math.max(this.best,this.z);this.speed=motion*speed;
   this.phase+=this.speed*dt*4.25;
@@ -128,6 +134,7 @@ class Trek{
   if(d>edge+.1){this.edgeTime+=dt;if(this.edgeTime>.8||d>edge+1.2){this.finish(this.knife||this.rock?'fall':'lost');return}}else this.edgeTime=0;
   const h=this.hard?1.25:1,ice=this.hail+this.flakes*.61;
   let strain=(this.rock?3.5:0)+(fast?(this.rock?28:8):0)+gust*(this.knife?28:13)+ice*6+(this.dark>.6&&!this.lamp?10:0)+(this.stamina<25?10:0)+(this.exposed?20:0);
+  strain+=this.powderLoad*(fast?5.2:1.5);
   if(this.bag.boots)strain*=.74;
   if(this.drink<18)strain+=3;if(this.full<12)strain+=2;
   this.steady=limit(this.steady+dt*(resting?19:this.caution?9-strain*.26*h:6-strain*motion*h),100);
@@ -136,7 +143,7 @@ class Trek{
    if(this.hurt>1){this.finish('hurt');return}
   }
   let climb=limit((alt-before)/dt,1.5);
-  let drain=(fast?6.7:this.caution?.33:.47)+(this.high?.15:0)+climb*.35+this.wind*.006+(this.shell?.06:0);
+  let drain=(fast?6.7:this.caution?.33:.47)+(this.high?.15:0)+climb*.35+this.wind*.006+(this.shell?.06:0)+this.powderLoad*(this.bag.boots?.022:.072);
   this.full=limit(this.full-dt*(.043+motion*.047+(fast?.046:0))*(this.hard?1.08:1),100);
   this.drink=limit(this.drink-dt*(.048+motion*.058+(fast?.08:0)+Math.max(this.air,0)*.0016)*(this.hard?1.08:1),100);
   if(this.drink<=0||this.full<=0){this.finish(this.drink<=0?'dry':'hunger');return}
@@ -154,5 +161,65 @@ class Trek{
   if(this.heat<=0)this.finish('cold');
   if(this.t>510)this.finish('time');
   this.alert=this.exposed?'临近坡缘 · 退回路面':this.injuryCd>0?'跌伤 · 行动受限':this.steady<36?'脚下打滑 · 停步或开稳步':this.spent?'体力耗尽 · 请停步':this.heat<24?'失温危险 · 检查外套和补给':this.drink<17?'水分过低 · 打开背包':this.full<17?'饥饿 · 打开背包':this.dark>.57&&!this.lamp?'天色已暗 · 注意头灯电量':this.rain>.39&&!this.shell&&this.bag.shell?'衣服正在淋湿 · 穿外套':this.wind>13&&!this.caution?'强风 · 建议稳步':this.air<1&&!this.shell&&this.bag.shell?'气温过低 · 穿外套':this.t>445?'暴露时间过长':this.stamina<23?'体力不足 · 停下恢复':'';
+ }
+}
+
+// Surface snow is carried between regions. The old weather signal provides
+// the local seasonal base. Falling and thawing take simulated time.
+function settleSnow(a,dt){
+ const demo=a.powderRun;
+ if(demo){
+  const t=a.t,burst=limit(t/3)*limit((23-t)/5),sun=limit((t-22)/6);
+  a.weather=sun>.4?'雪后放晴':burst>.65?'风雪':'小雪';
+  a.flakes=.92*burst;a.rain=a.hail=a.dark=0;
+  a.air=Math.round(-6+13*sun);
+  a.wind=4+burst*(6+6*limit((t-9)/5));a.gust=burst*.55;
+  a.fog=.003+.012*burst;a.storm=.03+.39*burst;
+  a.snow=.08;
+ }
+ const surface=a.surfaceSnow??a.snow;
+ const target=a.baseCamp?.96:a.episode?.type==='glare'?a.snow:demo?.06:a.snow*.88;
+ const precip=a.flakes*.048+a.hail*.011;
+ const thaw=Math.max(0,a.air)*.0024+a.rain*.012+(a.weather==='云隙暖阳'?.017:0);
+ const gain=precip+(surface<target?(target-surface)*.27:0);
+ const loss=surface>target?Math.min(surface-target,(thaw+.0017+.001*a.wind/12)*dt):0;
+ a.surfaceSnow=limit(surface+dt*gain-loss);
+ a.snow=a.baseCamp?.96:Math.max(a.surfaceSnow,a.episode?.type==='glare'?target:0);
+ a.powderLoad=limit((a.snow-.5)*2);
+ a.snowFill=(a.snowFill||0)+dt*(.0014+precip*(.98+a.wind*.031+limit((a.wind-11)/5)*1.45)+thaw*.26);
+ if(a.steps.length){
+  while(a.steps.length&&a.snowFill-a.steps[0][4]>.88)a.steps.shift();
+  if(a.snow<.085)a.steps.length=0;
+ }
+ if(demo&&!a.firstStop&&a.t>=12){
+  a.auto=false;a.firstStop=true;
+  a.tell('停下了。回望足迹，看看新雪盖住来路。',4.4)
+ }
+}
+function leavePrint(a,px,pz){
+ const x=a.x-px,z=a.z-pz,d=Math.hypot(x,z);
+ if(d<.0001)return;
+ a.trackView=false;
+ if(a.snow<.16){a.stepGap=0;return}
+ a.stepGap+=d;
+ if(a.stepGap<(a.caution?.5:.69))return;
+ a.stepGap=0;
+ const side=a.leftFoot?-1:1;a.leftFoot=!a.leftFoot;
+ a.steps.push([a.x+side*z*.125/d,a.z-side*x*.125/d,Math.atan2(x,z)+side*.1,side,a.snowFill,limit(a.snow*2.37)]);
+ if(a.steps.length>32)a.steps.shift()
+}
+function peekLabel(a){
+ if(a.trackView)return '看向前方';
+ if(a.episode||a.bull||a.auto||a.speed>.1||a.retreat)return '';
+ return a.steps.length>=3?'回望足迹':''
+}
+function viewPrints(a){
+ if(!peekLabel(a))return;
+ a.trackView=!a.trackView;
+ if(a.trackView){
+  const steps=a.steps,q=steps[Math.max(0,steps.length-5)];
+  a.trackYaw=Math.atan2(q[0]-a.x,q[1]-a.z);
+  const y=a.g.ground(q[0],q[1]);
+  a.trackPitch=Math.atan2(y-a.y,Math.max(1.6,Math.hypot(q[0]-a.x,q[1]-a.z)))-.19
  }
 }

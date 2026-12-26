@@ -656,3 +656,23 @@ footer>a{color:#fff;text-decoration:none;font-size:inherit;border-left:1px solid
  .choices{gap:5px}.choices button{min-width:50px}
  .mapBox{float:none;width:auto;margin:0 auto 10px}
 }
+
+/* The two hands-on winter scenes share the existing drill sheet. */
+.seasonPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#text .seasonPair .baseDrill{padding:12px 11px;gap:9px;align-items:center;margin:10px 0}
+.seasonPair svg{flex-shrink:0}
+#text .seasonPair .snowWalk{background:linear-gradient(115deg,#20465d,#24455666);border-color:#81c2d3ad;color:#bde8f6}
+#text .seasonPair .snowWalk:hover{background:#325668}
+#text .seasonPair .snowWalk small{color:#cfebf7}
+#text .seasonPair small{font-size:12px}
+@media(max-width:570px){
+ #text .seasonPair .baseDrill{padding:9px 10px;gap:0}
+ .seasonPair svg{display:none}
+ .seasonPair{gap:6px}
+ #text .seasonPair small{max-width:17em}
+}
+
+#vital{isolation:isolate}
+#vital::before{content:"";pointer-events:none;position:absolute;inset:-5px -8px -7px;z-index:-1;background:#0b2335a1;border-radius:9px;opacity:0;transition:opacity .55s ease}
+#vital.snowLit::before{opacity:1}
+#vital.snowLit{text-shadow:0 1px 3px #061421}
