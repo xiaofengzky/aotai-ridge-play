@@ -6,8 +6,8 @@ const dayTime=[6,8.4,11.5,15.6,6.2,8.9,11.7,14.1,17.6,6,9.7,13.1,15.7,6.2,10.6,1
 const END=240;
 class Trek{
  constructor(g,index,hard,prior,notify,initial,run){
-  this.g=g;this.i=index;this.hard=hard;this.info=chapters[index];this.tell=notify;
-  this.sky=this.info[1].split(' ');this.species=population[index];this.day=dayAt(index);
+  this.g=g;this.i=index;this.hard=hard;this.info=index>=19?returnInfo(index):chapters[index];this.tell=notify;
+  this.sky=this.info[1].split(' ');this.species=population[index]||0;this.day=dayAt(index);
   this.gate=9;
   this.wildZ=index===0?40:index===4?91:index===3?118:104;
   this.rock=[5,7,9,10,11,12,14,15].includes(index);
@@ -28,10 +28,10 @@ class Trek{
   planRegion(this,prior,run);
   this.y=g.ground(this.x,0)+1.65;this.yaw=this.aim(7);this.pitch=this.slope();this.climate();
  }
- get end(){return endOf(this.i)}
+ get end(){return this.i>=19?219:endOf(this.i)}
  get part(){return this.z<this.end*.317?0:this.z<this.end*.67?1:2}
  get node(){return this.info[4+this.part].split('|')}
- get clock(){const m=Math.floor((dayTime[this.i]+(this.best/this.end)*((dayTime[this.i+1]||17.8)>dayTime[this.i]?((dayTime[this.i+1]||17.8)-dayTime[this.i]):3.2))*60+this.late/3+this.minuteShift);
+ get clock(){if(this.i>=19)return retClock(this);const m=Math.floor((dayTime[this.i]+(this.best/this.end)*((dayTime[this.i+1]||17.8)>dayTime[this.i]?((dayTime[this.i+1]||17.8)-dayTime[this.i]):3.2))*60+this.late/3+this.minuteShift);
   return '第'+this.day+'日 '+two(Math.floor(m/60))+':'+two(m%60)}
  get canAct(){return !this.decision&&this.z>=this.gate-.3}
  get safeToWait(){return this.species&&this.wildTime>=0&&!this.passed}
@@ -42,7 +42,7 @@ class Trek{
   const h=this.hard,t=this.t,z=this.i?this.best:this.best*END/this.end,s=this.seed;
   const f=limit((z+.35*this.late+Math.sin(t*.067+s)*6-28)/154)*2;
   const k=Math.min(1,Math.floor(f)),a=weather[this.sky[k]],b=weather[this.sky[k+1]],v=n=>mix(a[n],b[n],f-k);
-  const altitude=this.high?this.i===8?5:9:this.i>1&&this.i<4||this.i===16?4:0;
+  const altitude=this.i>=19?(this.i===21?9:5)*(1-.68*limit(z/219)):this.high?this.i===8?5:9:this.i>1&&this.i<4||this.i===16?4:0;
   this.weather=this.sky[Math.round(f)];
   this.air=Math.round(v(0)+2-altitude-(h?3:0));this.bias=Math.sin(t*.39+s)+.35*Math.sin(t*.71+1.92);
   this.gust=limit((Math.sin(.75*t+s)+.24*Math.sin(t*1.47)-.11)*1.42)*limit(v(1)/11);

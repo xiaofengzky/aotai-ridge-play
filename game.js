@@ -49,7 +49,7 @@ const homeBack=()=>{if(panel.open)panel.close();paused=false;screenName=''};
 const saves='qinling.long.v2.',stateKey=()=>saves+(hard?'cold':'wind');
 let book,seq=0,lastSave=0,canSave=true,loading=false,opened=false,fnPrefetch=null;
 const codex={2:['群山侧影','Wenmingxing','Mountain_Taibai_No.1.jpg','4.0'],11:['十月山崖','Danielinblue','TaibaiShanNFP.JPG','3.0'],12:['六月山谷','Wenmingxing','Mountain_Taibai_No.3.jpg','4.0'],14:['五月湖冰','Shedous','Taibai_Mountain-_Daye_Sea.jpg','4.0']};
-const pathFor=i=>'hills/'+two(i)+'.jpg';
+const pathFor=i=>'hills/'+two(i>=19?valleys[i-19].sky:i)+'.jpg';
 const picFor=i=>'ref/'+two(i)+'.webp';
 const isHard=()=>hard?'极寒':'严酷';
 const current=()=>Math.min(book.log.length,18);
@@ -63,6 +63,7 @@ function readBook(){
 }
 function save(){
  if(lesson)return;
+ if(detour){if(active&&p&&!loading)saveReturn();return}
  if(!active||!p||p.result||loading||p.i!==book.log.length)return;
  const {g,tell,info,sky,...raw}=p;
  book.snap=raw;lastSave=p.t;persist()
@@ -71,13 +72,13 @@ function sync(){
  book=readBook();
  $('repack').hidden=!(book.kit||book.snap||book.log.length);
  for(let b of document.querySelectorAll('[data-hard]'))b.setAttribute('aria-pressed',String((b.dataset.hard==='1')===hard));
- set('startText',book.log.length===19?'查看全程复盘':book.log.length||book.snap||book.kit?'继续行走':'选购装备');
- set('loading',!canSave?'浏览器未允许存档，离开后可能丢失。':book.log.length===19?'已走完全程':book.snap||book.log.length||book.kit?'已保存　'+chapters[current()][0]+' · 全程 '+Math.floor(journeyRatio(current(),!current()&&book.snap&&!book.snap.plan?book.snap.best*56/240:book.snap?.best||0)*100)+'%':hard?'风力更强，气温更低，补给消耗更快。':'')
+ set('startText',book.exit?(book.exit.outcome?'下撤复盘':'继续下撤'):book.log.length===19?'查看全程复盘':book.log.length||book.snap||book.kit?'继续行走':'选购装备');
+ set('loading',book.exit?'下撤 · '+valleys[book.exit.id].name+(book.exit.outcome?'　已完成':'　已保存'):!canSave?'浏览器未允许存档，离开后可能丢失。':book.log.length===19?'已走完全程':book.snap||book.log.length||book.kit?'已保存　'+chapters[current()][0]+' · 全程 '+Math.floor(journeyRatio(current(),!current()&&book.snap&&!book.snap.plan?book.snap.best*56/240:book.snap?.best||0)*100)+'%':hard?'风力更强，气温更低，补给消耗更快。':'')
 }
 for(let b of document.querySelectorAll('[data-hard]'))b.onclick=()=>{if(!loading){hard=b.dataset.hard==='1';sync()}};
 async function getEngine(){
  if(engine)return;
- const bytes=await fetch('mountain.wasm').then(r=>r.arrayBuffer());
+ const bytes=await fetch('mountain.wasm?v=5').then(r=>r.arrayBuffer());
  const loaded=await WebAssembly.instantiate(bytes,{});engine=loaded.instance.exports;wasmModule=loaded.module;
  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=512;
  let c=canvas.getContext('2d');c.font='bold 106px serif';c.textBaseline='middle';c.textAlign='center';
@@ -94,14 +95,14 @@ async function getEngine(){
  for(let k=0;k<buf.length;k++)buf[k]=data[4*k+3];
 }
 function home(){
- lesson=null;$('camp').hidden=true;scene.style.filter='';
+ detour=null;lesson=null;$('camp').hidden=true;scene.style.filter='';
  staging=null;spare=null;
  if(panel.open)panel.close();resetInput();active=false;paused=false;p=null;
  $('cover').hidden=false;$('hud').hidden=true;$('log').hidden=true;$('pauseBtn').hidden=true;
  document.body.classList.remove('active');sync();audioChange()
 }
 function showModal(type,title,content,buttons,back,list=false){
- panel.classList.remove('journal','shop','bagPanel','drillPanel','campPanel');modal(type,title,content,buttons,back,list)
+ panel.classList.remove('journal','shop','bagPanel','drillPanel','campPanel','atlasPanel');modal(type,title,content,buttons,back,list)
 }
 function endModal(){if(panel.open)panel.close();paused=false;audioChange()}
 function hold(){save();home()}
@@ -110,14 +111,15 @@ async function launch(i,restore=false){
  staging=null;loading=true;paused=true;active=false;resetInput();audioChange();
  if(panel.open)panel.close();
  const curtain=$('curtain');
- curtain.hidden=false;curtain.firstElementChild.textContent=chapters[i][0];
+ curtain.hidden=false;curtain.firstElementChild.textContent=i>=19?valleys[i-19].title:chapters[i][0];
  curtain.lastElementChild.textContent='正在载入山景';
  try{
   let [pic]=await Promise.all([imgLoad(pathFor(i)),getEngine()]);
   setSky(engine,pic);engine.init(i);
-  if(!lesson&&!book.run){book.run=book.log.at(-1)?.run||1+Math.floor(Math.random()*2147483646);persist()}
-  if(!lesson&&!book.kit){book.budget=1000;book.kit=packSet(1000);book.spent=price(book.kit)}
-  p=new Trek(engine,i,hard,lesson?null:book.log[i-1],notify,lesson?packSet(1400):book.kit,book.run);
+  if(!detour&&!lesson&&!book.run){book.run=book.log.at(-1)?.run||1+Math.floor(Math.random()*2147483646);persist()}
+  if(!detour&&!lesson&&!book.kit){book.budget=1000;book.kit=packSet(1000);book.spent=price(book.kit)}
+  p=new Trek(engine,i,hard,detour?detour.prior:lesson?null:book.log[i-1],notify,detour?.training?packSet(1000):lesson?packSet(1400):book.kit,book.run);
+  if(detour)startReturn(p,detour,restore);
   if(!lesson&&restore&&book.snap&&book.snap.i===i){
    const legacy=!book.snap.bag;Object.assign(p,book.snap);
    for(const k of ['stamina','steady','heat','batt','drink','full'])if(!Number.isFinite(p[k]))p[k]=80;
@@ -143,24 +145,26 @@ async function launch(i,restore=false){
   $('log').classList.toggle('dot',newFind);
   rumbleTime=signalTime=0;lastSave=p.t;prevDraw=lastHud=frameMs=stepAt=beat=msgUntil=0;drawAt=p.t+.12;res=.86;
   tipUntil=i===0?9:-1;document.body.classList.add('active');
-  $('cover').hidden=true;$('hud').hidden=false;$('log').hidden=!!lesson;$('camp').hidden=!!lesson&&lesson!=='base';$('pauseBtn').hidden=false;
+  $('cover').hidden=true;$('hud').hidden=false;$('atlasHUD').hidden=!!lesson;$('log').hidden=!!lesson||!!detour;$('camp').hidden=!!lesson&&lesson!=='base';$('pauseBtn').hidden=false;
   active=true;resize();updateHud();draw();loading=false;curtain.hidden=true;save();
   last=performance.now();paused=false;audioChange();
-  if(!lesson)preload(i+1);
+  if(detour)notify(restore?'已恢复下撤进度。':'跟随接应队下撤，目标是橙色帐篷。',4);
+  else if(!lesson)preload(i+1);
   else if(lesson==='base')notify('查看眼前的物资，再点右上角的帐篷。',6)
  }catch(err){
-  console.error(err);const again=lesson;loading=false;curtain.hidden=true;home();
-  showModal('载入异常','未能载入山景','<p>请检查网络或换用支持 WebAssembly 的新版浏览器。之前的存档仍会保留。</p>',[['重新载入',()=>again?beginDrill(again):launch(i,restore),'primary'],['返回',home]],home)
+  console.error(err);const again=lesson,route=detour;loading=false;curtain.hidden=true;home();
+  showModal('载入异常','未能载入山景','<p>请检查网络或换用支持 WebAssembly 的新版浏览器。之前的存档仍会保留。</p>',[['重新载入',()=>{detour=route;return again?beginDrill(again):launch(i,restore)},'primary'],['返回',home]],home)
  }
 }
 $('repack').onclick=()=>reset(endModal);
-$('start').onclick=()=>book.log.length===19?summary():book.snap||book.log.length||book.kit?launch(current(),true):choosePack();
+$('start').onclick=()=>book.exit?continueReturn():book.log.length===19?summary():book.snap||book.log.length||book.kit?launch(current(),true):choosePack();
 function help(back=active?pause:endModal){
  showModal('操作指南　/　模拟已暂停','如何走完这段山程',`
  <p><b>电脑</b>　WASD 移动，拖动鼠标环顾。方向键也能走动和转身。Shift 快跑，空格切换稳步，E 互动，Esc 暂停。</p>
  <p><b>手机</b>　左手摇杆，右手拖动环顾。横屏视野更宽。向上推过摇杆外圈一段距离可快跑。</p>
  <p><b>G 行进</b>　自动沿路走，摇杆或 WASD 可随时接管。走到村口需要阅读告示，之后可以一直向前走。打开背包或图鉴会暂停模拟。</p>
  <p><b>R 背包　F 外套　L 头灯　Q 定位</b><br>长途行走会持续消耗饱腹、水分和热量。出发前用模拟资金购买物资，途中无法购买。抓绒、帽子和防滑靴自动生效。炉火热饮在村内预制，禁止野外生火。</p>
+ <p><b>M 下撤地图</b>　点左上角地图查看山程。主线下撤会带上原有背包和伤势，途中需要与队员汇合。下撤后可以回看结局或回到决定前。首页可单独试走三段，演练不改动存档。</p>
  <p><b>C 扎营　E 应对险情或查看遗留物</b><br>离开村口后，点右上角的帐篷打开营地。积雪区每消耗 10% 气量，背包里就会增加 1 份饮用水。烘衣、热饭共用气罐。小憩会推进游戏时钟，消耗饱腹和水分。调谐电台能提前了解本区的天气变化。收到风雪等预警，可以消耗饱腹和水分，等待 30 分钟错开这阵天气。</p>
  <p>雪镜默认佩戴，可在背包里摘戴。没有防护时，白天的雪面反光会累积暴露，达到上限后可能延迟出现雪盲。强风吹雪时定位会失效。受伤损失生命，应急包可以恢复生命并处理一次跌伤。</p>
  <p>靠近路边的物品可选择查看。收集散落的残页，在营地笔记中重读。现实中切勿使用来历不明的气罐。开场的险情演练可独立重试，不影响存档。</p>
@@ -213,6 +217,9 @@ function about(back=active?pause:endModal){
  <a href="https://lyj.baoji.gov.cn/col1181/col1190/202609/t20260930_1306746.html">宝鸡市林业局 · 鳌山羚牛记录</a>
  <a href="https://swx.snsy.edu.cn/info/1117/3918.htm">陕西学前师范学院 · 保护区动植物</a>
  <a href="https://www.mem.gov.cn/xw/xwfbh/2026n6y23xwfbh/wzsl_4260/202606/t20260623_608792.shtml">应急管理部 · 汛期安全</a>
+ <a href="https://news.qingdaonews.com/zonghe/2017-05/07/content_12030718.htm">太白县搜救与医疗接应记录</a>
+ <a href="https://sx.sina.cn/news/xian/2017-05-07/detail-ifyeycte9010985.d.html">西部网 · 大爷海一带搜救报道</a>
+ <a href="https://bwg.hzau.edu.cn/info/1041/2437.htm">华中农业大学博物馆 · 秦岭羚牛</a>
  <a href="https://www.aao.org/eye-health/diseases/photokeratitis-snow-blindness">美国眼科学会 · 雪盲与紫外线</a>
  <a href="https://klmwde.lzu.edu.cn/jujiao/2010/0324/107030.html">兰州大学 · 风吹雪与能见度</a>
  <a href="https://news.cctv.cn/2025/05/13/ARTIIYs1rwvXO10PuZgwoGkp250513.shtml">央视网 · 羚牛与人身安全</a>
@@ -228,12 +235,13 @@ function about(back=active?pause:endModal){
 }
 function pause(){
  if(!active||p.result)return;
+ if(detour){returnPause();return}
  if(lesson){pauseLesson();return}
  save();
  showModal('模拟已暂停　/　'+isHard(),p.info[0],`
  <p>${p.clock}　·　全程 ${Math.floor(100*journeyRatio(p.i,p.best))}%</p><p>初始预算 ¥${book.budget}　·　剩余 ¥${book.budget-book.spent}</p>
  <p class="notice">${canSave?'进度已保存到这个浏览器。':'浏览器不允许本地存档，请保持页面打开。'}</p>`,
- [['继续行进',resume,'primary'],['山野图鉴',()=>journal(pause)],['操作指南',()=>help(pause)],['实景与模拟',()=>about(pause)],['回到检查点',()=>restart(pause)],['重新备装',()=>reset(pause)],[canSave?'保存并退出':'返回开场',hold]],resume)
+ [['继续行进',resume,'primary'],['下撤地图',()=>openAtlas(undefined,pause)],['山野图鉴',()=>journal(pause)],['操作指南',()=>help(pause)],['实景与模拟',()=>about(pause)],['回到检查点',()=>restart(pause)],['重新备装',()=>reset(pause)],[canSave?'保存并退出':'返回开场',hold]],resume)
 }
 function restart(back){
  showModal('重新尝试','回到最近的检查点？','<p>将回到进入当前区域时的位置，同时恢复当时的背包和体力。</p>',[['确认返回',()=>{book.snap=null;persist();launch(current())},'primary'],['取消',back]],back)
@@ -275,19 +283,21 @@ $('bookBtn').onclick=()=>journal();$('log').onclick=()=>{save();journal(resume)}
 document.querySelector('.about').onclick=()=>about();document.querySelector('.help').onclick=()=>help();$('pauseBtn').onclick=pause;
 window.addEventListener('pagehide',save);
 $('vital').prepend($('healthStrip'));$('bar').after($('weatherEye'));
+$('atlasOpen').onclick=()=>openAtlas();$('atlasHUD').onclick=()=>{if(active&&!paused)openAtlas()};
 $('interact').onclick=interact;$('camp').onclick=camp;$('drills').onclick=drills;
 $('gel').onclick=backpack;
 for(let key of ['go','brace','lamp','scan','shell'])$(key).onclick=()=>{if(active&&!paused){p.action(key);updateHud()}};
 const keyMap={KeyG:'go',Space:'brace',KeyF:'shell',KeyR:'gel',KeyQ:'scan',KeyL:'lamp'};
 function key(e,right){
  if(!active||paused||e.altKey||e.metaKey||e.ctrlKey)return;
- if(!['KeyW','KeyA','KeyS','KeyD','KeyE','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape','ShiftLeft','ShiftRight',...Object.keys(keyMap)].includes(e.code))return;
+ if(!['KeyW','KeyA','KeyS','KeyD','KeyE','KeyC','KeyM','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape','ShiftLeft','ShiftRight',...Object.keys(keyMap)].includes(e.code))return;
  e.preventDefault();keys[e.code]=right;
  if(!e.repeat&&right){
   if(e.code==='Escape')pause();
   else if(e.code==='KeyE')interact();
   else if(e.code==='KeyR')backpack();
   else if(e.code==='KeyC')camp();
+  else if(e.code==='KeyM'&&!lesson)openAtlas();
   else if(keyMap[e.code])p.action(keyMap[e.code]);
  }
 }
@@ -391,9 +401,9 @@ function nature(){
  if(p.weather==='雷雨'&&p.t>rumbleTime){pulse(94,2.6,.91);pulse(53,2.41,.24,true);rumbleTime=p.t+12}
 }
 function updateHud(){
- const ratio=journeyRatio(p.i,p.best);
- set('sector',lesson?'演练':Math.floor(100*ratio)+'%');set('watch',p.clock);
- set('mission',p.info[0]);set('air',p.air+'°C');set('gust',Math.round(p.wind)+' m/s');set('batt',Math.ceil(p.batt)+'%');
+ const ratio=detour?p.best/p.end:journeyRatio(p.i,p.best);
+ set('sector',detour?'下撤 '+Math.floor(100*ratio)+'%':lesson?'演练':Math.floor(100*ratio)+'%');set('watch',p.clock);
+ set('mission',detour?p.node[0]:p.info[0]);set('air',p.air+'°C');set('gust',Math.round(p.wind)+' m/s');set('batt',Math.ceil(p.batt)+'%');
  $('batt').style.color=p.batt<18?'#ff9d72':'';
  $('bar').firstElementChild.style.transform='scaleX('+ratio+')';
  set('hint',p.weather+(p.auto?'　·　自动行进中':''));
@@ -497,9 +507,10 @@ function loop(now){
  if(p.canAct&&dy>0){dy=0;dx=0}
  const ticks=Math.max(1,Math.ceil(dt*35));
  for(let j=0;j<ticks;j++)p.tick(dt/ticks,dy/f,dx/f,keys.ShiftLeft||keys.ShiftRight||sprint,turn,!!look);
+ if(detour&&returnTick())return;
  if(lesson&&lessonDone(p,lesson)){debrief();return}
  if(p.result){failure();return}
- if(!lesson&&p.z>=p.end){forward();if(!active)return}
+ if(!detour&&!lesson&&p.z>=p.end){forward();if(!active)return}
  warm();
  if(now-lastHud>98){lastHud=now;updateHud();soundTick();nature()}
  if(now-prevDraw>=(p.speed>.01||look||turn||p.safeToWait?12:52)){prevDraw=now;draw()}

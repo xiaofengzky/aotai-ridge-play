@@ -587,3 +587,72 @@ footer>a{color:#fff;text-decoration:none;font-size:inherit;border-left:1px solid
 #text .merit{display:flex;gap:12px;align-items:center;padding:10px 0;color:#ffc685;border-bottom:1px solid #ffffff1c}
 .merit span{display:block}.merit small{display:block;color:#bcd2dc;font-size:13px}
 .merit svg{width:29px;height:29px}
+
+/* Contoured relief diagram and descent controls */
+#atlasOpen,#atlasHUD{color:#bdeee4;background:#102d34b8;border:1px solid #95d9c49c;min-width:0;padding:0 .92em}
+#atlasOpen:hover,#atlasHUD:hover{background:#175661}
+#atlasOpen svg,#atlasHUD svg{width:18px;height:18px}
+#atlasHUD{pointer-events:auto;font-size:14px;min-height:37px;border-radius:7px;margin-top:13px;gap:7px;color:#ecfffa;background:#0b252cd9}
+#panel.atlasPanel{width:min(655px,96vw);max-height:94dvh;scrollbar-width:thin;background:linear-gradient(137deg,#1c3039,#0b1a22)}
+#panel.atlasPanel article{padding:25px 29px}
+.atlasPanel #panelTitle{margin:3px 0 13px;letter-spacing:.08em}
+.mapBox{overflow:hidden;border-radius:9px;border:1px solid #c0e3e42e;background:#0b1e26}
+#ridgeChart{display:block;width:100%;aspect-ratio:13/7;cursor:pointer}
+.keyline,.trailName,.trailTabs{display:flex;gap:12px;align-items:center}
+.keyline{padding:9px 15px;line-height:1.25;border-top:1px solid #b6e8ec27;font-size:14px;color:#c0d5df;white-space:nowrap}
+.keyline span:before{content:"";display:inline-block;vertical-align:middle;width:16px;margin-right:6px;border-bottom:2px dashed #c9dce1}
+.keyline span:first-child:before{height:8px;width:8px;background:#ff8f53;border:1px solid #fff2c9;border-radius:50%;transform:translateY(-1px)}
+.keyline span:first-child{margin-right:auto;white-space:normal;color:#fff}
+.keyline span:last-child:before{border-color:#82ddc7}
+.trailTabs{margin:14px 0 0;gap:8px}
+.trailTabs button{color:#cde0e7;flex:1;border-radius:7px;font-weight:500;height:41px;font-size:15px;border:1px solid #91b7c03d}
+.trailTabs button[aria-pressed=true]{background:#234840;border-color:#86d9c0;color:#c0f8e6}
+.trailName{margin-top:15px;justify-content:space-between;line-height:1.48}
+.trailName strong{font-size:20px;font-family:var(--serif);color:#fff}
+.trailName span{color:#ffce98;font-size:14px}
+#text .blueprint{margin-top:5px;line-height:1.63}
+#text .reality{margin:9px 0 0;color:#f9c38a;font-size:14px;line-height:1.55}
+.trailSource summary{cursor:pointer;font-size:14px;color:#b8d9e1;margin-top:7px}
+.trailSource p{font-size:14px}
+.atlasPanel #options{margin-top:14px}
+@media(max-width:760px) and (orientation:portrait){
+ #atlasHUD{position:fixed;right:4vw;top:max(68px,calc(51px + env(safe-area-inset-top)));margin-top:0;font-size:13px;min-height:35px}
+ .choices{gap:6px;justify-content:flex-start}
+ .choices button{min-width:51px;height:36px}
+ .choices>span{font-size:13px;margin-right:0;letter-spacing:.01em}
+ #drills,#atlasOpen{padding:0 8px;margin:0;gap:4px}
+ #atlasOpen svg{display:none}
+ .task .label{gap:7px}.task .label b{font-size:13px}.task .label span{font-size:12px;padding-left:7px}
+ #panel.atlasPanel article{padding:17px 13px}
+ .atlasPanel #panelTitle{font-size:24px;margin:5px 0 12px}
+ .keyline{padding:9px;gap:8px;font-size:12px}
+ .trailName strong{font-size:18px}.trailName span{font-size:13px}
+ .trailTabs{margin-top:10px}.trailTabs button{height:39px}
+ .atlasPanel #options button{padding:10px 6px;font-size:15px}
+}
+@media(max-width:365px){
+ .choices>span{display:none}
+ .choices button{min-width:48px}
+ #drills,#atlasOpen{font-size:13px;padding:0 6px}
+}
+@media(orientation:landscape) and (max-height:610px){
+ #atlasHUD{font-size:13px;min-height:33px;padding:0 8px;margin-top:7px}
+ #atlasOpen{padding:0 8px;gap:5px}
+ #atlasOpen svg{width:15px;height:15px}
+ #panel.atlasPanel{width:95vw;max-height:96dvh}
+ #panel.atlasPanel article{padding:15px 19px}
+ .atlasPanel #panelTitle{font-size:22px;margin:0 0 6px}
+ .atlasPanel #text{display:flow-root}
+ .mapBox{width:49%;float:left;margin-right:16px}
+ .keyline{font-size:12px;padding:7px;gap:7px}
+ .trailTabs{margin:0}.trailTabs button{height:33px;font-size:14px}
+ .trailName{margin-top:7px}.trailName strong{font-size:17px}
+ #text .reality,.trailSource summary{font-size:13px}
+ #text .blueprint{font-size:14px}
+ .atlasPanel #options{margin:8px 0 0}.atlasPanel #options button{min-height:37px;padding:6px}
+}
+@media(max-width:660px) and (orientation:landscape){
+ #atlasOpen svg{display:none}
+ .choices{gap:5px}.choices button{min-width:50px}
+ .mapBox{float:none;width:auto;margin:0 auto 10px}
+}

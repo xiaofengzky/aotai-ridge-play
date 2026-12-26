@@ -16,7 +16,7 @@ function initTrail(a,prev,dice){
  a.minuteShift=prev&&dayAt(i-1)===a.day?prev.minuteShift||0:0;
  a.rests=0;a.tuned=false;a.waited=false;a.cache=null;
  const pages=[2,5,9,13,16],page=pages.indexOf(i);
- if(!i||i===18)return;
+ if(!i||i>=18)return;
  const id=page>=0?3:i===1||i===10?1:i===4||i===11?2:[1,2,4,4,5,5][Math.floor(dice()*6)];
  const k=i===1?30:i===4?51:i===15?66:i===16?108:106+Math.round(dice()*28);
  const z=a.species&&Math.abs(k-a.wildZ)<32?60:k;
@@ -76,7 +76,7 @@ function notebook(back=()=>campPanel(),label='返回营地'){
  ].filter(([got])=>got);
  let list=scraps.map(([title],i)=>`<button class="pageRow" data-page="${i}" ${pages.includes(i)?'':'disabled'}><span>${two(i+1)}</span>${pages.includes(i)?title:'尚未找到'}</button>`).join('');
 
- showModal('营地笔记　/　'+chapters[snap?.i??current()][0],'折返 · 散落的日记',`
+ showModal('营地笔记　/　'+(snap?.i>=19?snap.info[0]:chapters[snap?.i??current()][0]),'折返 · 散落的日记',`
  <p class="albumcopy">虚构故事　·　已收集 ${pages.length} / 5</p>
  <div class="pageList">${list}</div>
  <p class="fact">山程成就　·　${feats.length} / 5</p>
@@ -194,7 +194,7 @@ function campPanel(message=''){
  <div class="crafts">${Object.entries(craft).map(([k,[n,id,cost,desc]])=>{
   let why=reason(p,k);return `<button data-craft="${k}" ${why?'disabled':''}><div>${glyph(id)}<b>${n}</b>${cost?'<i>−'+cost+'%</i>':''}</div><small>${why||desc}</small></button>`
  }).join('')}</div>
- <p class="source">仅模拟资源消耗。现实中请遵守禁火规定，切勿使用捡来的气罐，切勿在帐篷内用火或用炉具烤衣。</p>`,[['收营出发',leave,'primary'],lesson?['结束演练',debrief]:['营地笔记 · '+p.journal.length+'/5',()=>notebook()]],leave);
+ <p class="source">仅模拟资源消耗。现实中请遵守禁火规定，切勿使用捡来的气罐，切勿在帐篷内用火或用炉具烤衣。</p>`,[['收营出发',leave,'primary'],detour?['下撤地图',()=>openAtlas(detour.id,()=>campPanel())]:lesson?['结束演练',debrief]:['营地笔记 · '+p.journal.length+'/5',()=>notebook()]],leave);
  panel.classList.add('campPanel');
  const stamp=document.createElement('span');stamp.textContent='　'+p.clock;$('type').append(stamp);
  panel.querySelectorAll('[data-craft]').forEach(b=>b.onclick=()=>{
