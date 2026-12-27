@@ -76,6 +76,7 @@ function teamCheck(){
 }
 function stopReturn(){
  const session=detour;
+ trailLog.sample(p,true);
  const outcome={result:p.result,clock:p.clock,health:p.health,secs:Math.floor(p.t),count:p.records.length,team:p.teamChoice,top:p.best,heat:Math.ceil(p.heat)};
  if(!session.training){
   outcome.report=reportFor(p.result?'fail':'down',p,p.result?{title:'下撤中止',advice:'这次转移耗尽了剩余余量。更早评估下撤，给转移留出时间。'}:{});
@@ -83,6 +84,7 @@ function stopReturn(){
   if(!p.result){session.outcome=outcome;book.exit=session;persist()}
   else {delete book.exit;persist()}
  }
+ if(session.training)outcome.replay=trailLog.build([p]);
  endReturn(outcome)
 }
 function endReturn(o){
@@ -93,6 +95,7 @@ function endReturn(o){
  const menu=()=>{home();openAtlas()};
  const actions=d.training?[['其他下撤演练',menu,'primary'],['再试一次',retry],['返回开场',home]]:
  [[o.result?'重试下撤':'返回开场',o.result?retry:home,'primary'],['回到下撤前',rewindReturn]];
+ if(o.replay)actions.splice(1,0,['事故还原',()=>openReplay(o.replay,()=>endReturn(o),'下撤演练')]);
  if(o.report)actions.splice(1,0,reviewButton(o.report,()=>endReturn(o)));
  if(o.result&&!d.training)actions.push(['返回开场',home]);
  showModal((d.training?'下撤演练':'山程结局')+'　/　'+r.name,o.result?'转移中止 · '+(fail[o.result]||'行动受阻'):d.training?'全员抵达接应点':'及时下撤 · 评价 S',

@@ -26,6 +26,7 @@ function warm(){
  }catch{q.error=true}
 }
 function forward(){
+ trailLog.sample(p,true);
  const old=p, i=p.i+1;
  if(i===19){
   book.log.push(old.stats);book.snap=null;old.result='done';persist();active=false;summary();return

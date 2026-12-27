@@ -49,7 +49,7 @@ class Trek{
    return Math.max(-.38,Math.min(.26,Math.atan2(dy,d)-.12))
   }
   return Math.atan2(this.g.ground(this.g.trail(this.z+d),this.z+d)-this.g.ground(this.x,this.z),d)-.11}
- get stats(){return {routeReview:walkSummary(this),skyShift:this.frontShift+this.minuteShift*.72,afterTale:this.afterTale,stress:this.stress,peakStress:this.peakStress,recentTales:this.recentTales,breatheAt:this.breatheAt,run:this.run,health:this.health,uv:this.uv,latency:this.latency,blind:this.blind,eyeRest:this.eyeRest,guard:this.guard,records:this.records.slice(),damage:this.damage,...trailStats(this),...wornStats(this),used:this.t,low:this.tempMin,wind:this.windMax,hurt:this.hurt,bruises:this.bruises,miss:this.chapterMistakes,observed:this.recorded?this.species:0,scared:this.scared,heat:this.heat,batt:this.batt,stamina:this.stamina,wet:this.wet,shell:this.shell,full:this.full,drink:this.drink,bag:{...this.bag},steady:this.steady,injuryCd:this.injuryCd,lamp:this.lamp,caution:this.caution,phase:this.phase,elapsed:this.elapsed,skyEnd:{...this.baseSky},surfaceSnow:this.surfaceSnow}}
+ get stats(){return {tape:trailLog.section(this),routeReview:walkSummary(this),skyShift:this.frontShift+this.minuteShift*.72,afterTale:this.afterTale,stress:this.stress,peakStress:this.peakStress,recentTales:this.recentTales,breatheAt:this.breatheAt,run:this.run,health:this.health,uv:this.uv,latency:this.latency,blind:this.blind,eyeRest:this.eyeRest,guard:this.guard,records:this.records.slice(),damage:this.damage,...trailStats(this),...wornStats(this),used:this.t,low:this.tempMin,wind:this.windMax,hurt:this.hurt,bruises:this.bruises,miss:this.chapterMistakes,observed:this.recorded?this.species:0,scared:this.scared,heat:this.heat,batt:this.batt,stamina:this.stamina,wet:this.wet,shell:this.shell,full:this.full,drink:this.drink,bag:{...this.bag},steady:this.steady,injuryCd:this.injuryCd,lamp:this.lamp,caution:this.caution,phase:this.phase,elapsed:this.elapsed,skyEnd:{...this.baseSky},surfaceSnow:this.surfaceSnow}}
  climate(){
   const h=this.hard,t=this.t,z=this.i?this.best:this.best*END/this.end,s=this.seed;
   const f=limit((z+.35*this.late+Math.sin(t*.067+s)*6-28)/154)*2;
@@ -110,6 +110,11 @@ class Trek{
  }
  tick(dt,fr,side,run,turn,looking){
   if(this.result||!(dt>0))return;
+  if(!this.tape)trailLog.sample(this,true);
+  this.advance(dt,fr,side,run,turn,looking);
+  trailLog.sample(this)
+ }
+ advance(dt,fr,side,run,turn,looking){
   this.t+=dt;this.elapsed+=dt;this.injuryCd=Math.max(0,this.injuryCd-dt);this.scan=Math.max(0,this.scan-dt);this.climate();
   wildlifeStep(this,dt);weatherStep(this,dt);
   this.windTravel=(this.windTravel||0)-dt*(.035+.009*this.wind)*Math.sin(this.windAngle);
@@ -267,6 +272,7 @@ function settleSnow(a,dt){
 function leavePrint(a,px,pz){
  const x=a.x-px,z=a.z-pz,d=Math.hypot(x,z);
  if(d<.0001)return;
+ trailLog.stride(a,d);
  if(a.snow<.16){a.stepGap=0;return}
  a.stepGap+=d;
  if(a.stepGap<(a.caution?.5:.69))return;

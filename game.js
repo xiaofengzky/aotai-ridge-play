@@ -27,7 +27,7 @@ function resume(){
  paused=false;screenName='';resetInput();last=performance.now();audioChange();
 }
 function modal(type,title,html,buttons,back,list=false){
- panel.classList.remove('fieldPanel','radioPanel');
+ panel.classList.remove('fieldPanel','radioPanel','replayPanel');
  paused=true;screenName=title;resetInput();audioChange();
  set('type',type);set('panelTitle',title);$('text').innerHTML=html;
  $('options').className=list?'list':'';
@@ -56,6 +56,7 @@ function readBook(selected=false){
 }
 function save(){
  if(lesson)return;
+ if(active&&p&&!loading&&!p.result)trailLog.sample(p);
  if(detour){if(active&&p&&!loading)saveReturn();return}
  if(!active||!p||p.result||loading||p.i!==nextRegion(book))return;
  const {g,tell,info,sky,...raw}=p;
@@ -76,7 +77,7 @@ function leaveEntry(){
 }
 window.addEventListener('hashchange',()=>{
  stoneEntry=location.hash==='#shihai';
- if(!active&&!loading)sync()
+ if(!active&&!loading){sync();replayLink()}
 });
 function sync(){
  book=readBook();
@@ -162,6 +163,7 @@ async function launch(i,restore=false){
   }
   if(lesson)primeDrill(p,lesson);
   if(p.campHistory?.open)strikeTent(p);
+  trailLog.sample(p,true);
   observedAt=p.elapsed;spotTimers={};
   $('log').classList.toggle('dot',newFind);
   rumbleTime=signalTime=0;lastSave=p.t;prevDraw=lastHud=stepAt=beat=msgUntil=0;
@@ -186,6 +188,7 @@ function help(back=active?pause:endModal){
  showModal('操作指南　/　模拟已暂停','如何走完这段山程',`
  <p><b>电脑</b>　WASD 移动，拖动鼠标环顾。方向键也能走动和转身。Shift 快跑，空格切换稳步，E 互动，Esc 暂停。</p>
  <p><b>手机</b>　左手摇杆，右手拖动环顾。横屏视野更宽。向上推过摇杆外圈一段距离可快跑。</p>
+ <p><b>事故还原</b>　行程结束后从「事故复盘与回放」查看本次轨迹。点击时间轴或切换指标，查看风雪、受伤与补给前后的变化。回放和进度只保存在当前浏览器。</p>
  <p><b>H 状态与求援</b>　主线或下撤时可从暂停菜单进入。夜晚、强风、疲惫会增加压力，紧张时更容易失衡。途中可能遇见独行剧情。模拟搜救会按当前电量、体温和天气展开，只在浏览器内发生。结局后可回到分支前。开场「险情演练」可查看最近 8 份复盘。</p>
  <p><b>G 行进</b>　有路时可自动行进，摇杆或 WASD 随时接管。村口需阅读告示。打开背包或图鉴会暂停模拟。</p>
  <p><b>等待时挪步</b>　避让险情时可以用摇杆或 WASD 小幅挪动，也能点「挪步」沿视线缓行。转头不减速。倒计时结束后自动挪步会停下，持续按住方向会逐渐恢复步速。挪步仍可能遇险。</p>
@@ -628,4 +631,7 @@ function loop(now){
  if(now-prevDraw>=(p.speed>.01||look||turn||p.safeToWait||p.episode||p.bull?12:p.flakes+p.rain>.1?38:65)){prevDraw=now;draw()}
  if(p.t-lastSave>5)save();
 }
-sync();requestAnimationFrame(loop);
+function replayLink(){
+ if(location.hash==='#replay'&&!active&&!loading)openReplay(trainingCases[0],drills,'白毛风',0)
+}
+sync();requestAnimationFrame(loop);replayLink();

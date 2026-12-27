@@ -155,6 +155,7 @@ function searchTurn(q,key){
  }
  q.heat=limit(q.heat-Math.ceil((.28+weather*.62+.34*q.wet)*mins*q.exposure),100);
  q.minutes+=mins;q.round++;q.progress=limit(q.progress+gain,100);
+ (q.trace??=[]).push([q.minutes,label,q.progress,q.heat,q.batt,q.stamina]);
  q.log.push({title:label,clock:'+'+q.minutes+' 分',desc,detail:'搜索 +'+(q.progress-prev)+'% · 保暖 '+(q.heat-heat>0?'+':'')+(q.heat-heat)+(battery?' · 电量 −'+cost+'%':'')});
  if(q.heat<=0)q.end='cold';
  else if(q.progress>=100)q.end=q.locked?'found':'heard';

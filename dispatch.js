@@ -19,7 +19,13 @@ function keepReport(r){
  try{
   const old=archives();
   if(old.some(x=>x.uid===r.uid))return true;
-  localStorage.setItem(archivesKey,JSON.stringify([r,...old].slice(0,8)));return true
+  const reports=[r,...old].slice(0,8);
+  try{localStorage.setItem(archivesKey,JSON.stringify(reports));return true}
+  catch{
+   // Preserve the older reports. A tight quota must not erase text history.
+   const small={...r,replay:undefined,limited:!!r.replay};
+   localStorage.setItem(archivesKey,JSON.stringify([small,...old].slice(0,8)));return !r.replay
+  }
  }catch{return false}
 }
 function reportFor(code,a,extra={}){
@@ -45,13 +51,19 @@ function reportFor(code,a,extra={}){
  if(search){
   events.push({at:area,clock:search.start,title:'发起模拟搜救',desc:a.weather,detail:'保暖 '+Math.ceil(a.heat)+' · 电量 '+Math.floor(a.batt)+'% · 体力 '+Math.floor(a.stamina)},...search.log)
  }
+ let replay;
+ if(code!=='live'){
+  if(a?.g)trailLog.sample(a,true);
+  replay=trailLog.build(path,search)
+ }
  const end=endings[code],last=path.at(-1)||{},clock=a?.clock||'第5日 · 抵达';
  const mode=drill?'独立演练':isPick(book)?'选点行走':'主线行走';
  let uid=[book.run,mode,code,area,clock,a?.eventSeed||last.elapsed,events.length,search?.minutes].join('|');
+ if(replay)uid+='|'+replay.sections.map(q=>q.i+'-'+q.data.length+'-'+q.data.slice(-32,-24)).join('.');
  if(search)uid+=search.log.map(e=>e.title).join('/');
  const advice=extra.advice||end[3];
  const insight=peak>=80?'压力曾达到 80 或更高，赶路时平衡消耗更大。':damage?'累计受伤损失 '+damage+' 点生命。':wind>=15?'途中出现过强风，留给失误的余地更小。':'';
- return {code,uid,area,clock,mode,level:isHard(),title:extra.title||end[0],advice,insight,wind:Math.round(wind),
+ return {code,uid,replay,area,clock,mode,level:isHard(),title:extra.title||end[0],advice,insight,wind:Math.round(wind),
    peak:Math.round(peak),heat:Math.ceil(search?.heat??last.heat??100),health:Math.ceil(last.health??100),events:events.slice(-80)}
 }
 function reportPage(r,back,label='返回',storeFailed=false){
@@ -60,26 +72,28 @@ function reportPage(r,back,label='返回',storeFailed=false){
   <div><b>${safeText(t.title)}</b>　${safeText(t.desc)}</div><small>${safeText(t.detail)}</small></li>`).join('');
  showModal(safeText(r.mode)+'　/　'+safeText(r.level)+'　·　事故复盘',r.title,`
  <div class="afterHead"><strong>${stamp}</strong><span>${safeText(r.area)}<br>${safeText(r.clock)}</span></div>
+ ${r.replay?'<button id="reviewRoute" class="replayOpen">'+replayIcon('play')+'<span>事故还原<small>回放轨迹，查看险情出现的那一步</small></span>›</button>':r.code==='live'?'':'<p class="notice">这份记录没有保存轨迹，仍可查阅文字复盘。</p>'}
  <div class="afterNums"><span>压力峰值<b>${+r.peak}</b></span><span>最大风速<b>${+r.wind} m/s</b></span><span>生命<b>${+r.health}</b></span><span>保暖<b>${+r.heat}</b></span></div>
  <p>${safeText(r.insight)}${safeText(r.advice)}</p>
  ${storeFailed?'<p class="notice">浏览器无法保存这份复盘。</p>':''}
  <div class="logCaption">关键时刻　·　最近在前</div><ol class="eventList">${rows||'<li>还没有记录到独立事件。</li>'}</ol>
  <small>虚构情境与评价，仅供风险警示。禁止擅自穿越鳌太线。</small>`,
  [[label,back,'primary'],...(r.code==='live'?[['历史复盘',()=>historyPage(()=>reportPage(r,back,label))]]:[])],back);
- panel.classList.add('fieldPanel')
+ panel.classList.add('fieldPanel');
+ if($('reviewRoute'))$('reviewRoute').onclick=()=>openReplay(r.replay,()=>reportPage(r,back,label,storeFailed),r.title)
 }
 function historyPage(back=drills){
  const history=archives();
  showModal('本机记录　/　最近 8 份','事故复盘',`
  <p>下撤、抵达、行动中止和模拟搜救的结局会留在当前浏览器。及时下撤可获最高评价。</p>
  <div class="historyRows">${history.map((r,i)=>`<button data-report="${i}"><strong>${endings[r.code][1]}</strong>
- <span>${safeText(r.title)}<small>${safeText(r.mode)} · ${safeText(r.area)} · ${safeText(r.clock)}</small></span>›</button>`).join('')||'<p>还没有复盘。试试「风雪搜救」演练。</p>'}</div>`,
+ <span>${safeText(r.title)}<small>${safeText(r.mode)} · ${safeText(r.area)} · ${safeText(r.clock)}${r.replay?' · 可回放':''}</small></span>›</button>`).join('')||'<p>还没有复盘。可在险情演练中查看事故还原示例。</p>'}</div>`,
  [['返回',back]],back);
  panel.querySelectorAll('[data-report]').forEach(b=>b.onclick=()=>reportPage(history[+b.dataset.report],()=>historyPage(back),'返回列表'))
 }
 function reviewButton(r,back=home){
  const saved=keepReport(r);
- return ['事故复盘 · '+endings[r.code][1],()=>reportPage(r,back,back===home?'返回开场':'返回结局',!saved)]
+ return [(r.replay?'事故复盘与回放 · ':'事故复盘 · ')+endings[r.code][1],()=>reportPage(r,back,back===home?'返回开场':'返回结局',!saved)]
 }
 function mindStrip(a){
  return `<div class="mindStrip"><span>独行压力　<b>${mindState(a)} · ${Math.round(a.stress)}</b></span><i><u style="width:${a.stress}%"></u></i></div>`

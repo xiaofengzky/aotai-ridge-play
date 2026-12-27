@@ -7,7 +7,8 @@ function drills(){
  const cards=Object.entries(eventInfo).filter(([k])=>k!=='powder').sort(([a],[b])=>{
   const first=['charge','flood','gust'];return (first.includes(a)?first.indexOf(a):3)-(first.includes(b)?first.indexOf(b):3)
  }).map(([key,[name,,i]])=>`<button data-test="${key}"><strong>${name}</strong><small>${chapters[i][0]}</small></button>`).join('');
- showModal('V18　/　独立演练不影响山程存档','险情演练',`
+ showModal('V20　/　独立演练不影响山程存档','险情演练',`
+ <button class="replayOpen" id="demoRoute">${replayIcon('play')}<span>事故还原<small>同一场白毛风，两种选择</small></span><em>对比回放</em></button>
  <div class="wildPair">
  <button data-test="sea"><strong>石海寻路</strong><small>九层石海 · 自由行走</small></button>
  <button data-test="front"><strong>风雪过境</strong><small>山脊 · 一分钟天气变化</small></button></div>
@@ -18,6 +19,7 @@ function drills(){
  <button class="baseDrill" data-test="base">${glyph('tent')} <span><strong>雪地营地</strong><small>选址、加固帐篷，留意阵风</small></span></button></div>
  <div class="drillGrid">${cards}</div>`,[['历史复盘',()=>historyPage(drills)],['返回开场',home,'secondary']],home);
  panel.classList.add('drillPanel');
+ $('demoRoute').onclick=()=>openReplay(trainingCases[0],drills,'白毛风',0);
  panel.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>beginDrill(b.dataset.test))
 }
 function beginDrill(type){lesson=type;launch(type==='front'?13:type==='alone'||type==='radio'?8:type==='base'||type==='sea'?10:eventInfo[type][2])}
@@ -114,21 +116,27 @@ function lessonDone(a,type){
 }
 function debrief(){
  active=false;
+ trailLog.sample(p,true);
+ const replay=trailLog.build([p]);
+ function finishDrill(top,title,content,actions,back){
+  const show=()=>showModal(top,title,content,[['事故还原',()=>openReplay(replay,show,title),'secondary replayEntry'],...actions],back);
+  show()
+ }
  const type=lesson,base=type==='base',q=eventInfo[type];
  if(type==='front'){
-  showModal('天气演练　/　复盘',p.result?'演练中止':'山脊上的一分钟',
+  finishDrill('天气演练　/　复盘',p.result?'演练中止':'山脊上的一分钟',
    `<p>最低气温 ${p.tempMin}°C　最大风速 ${p.windMax} m/s</p><p>云带移动时，风先变强，接着能见度降低。天空放晴后，地面的积雪和衣物的湿度依然会影响行走。</p><p class="notice">本演练压缩了时间，不能用来推算实际天气。</p>`,
    [['再来一次',()=>beginDrill('front'),'primary'],['其他演练',drills],['返回开场',home]],drills);return
  }
  if(type==='alone'||type==='radio'){
   const r=reportFor(p.result?'fail':'live',p,{title:'独行回声',advice:'压力越高，快跑时消耗的平衡越多。回看刚才的决定。'});
-  showModal('独立演练　/　结束','脚步声停了',mindStrip(p)+'<p>天色越暗，山里的风声就越像脚步。</p>',
+  finishDrill('独立演练　/　结束','脚步声停了',mindStrip(p)+'<p>天色越暗，山里的风声就越像脚步。</p>',
    [['查看记录',()=>reportPage(r,drills,'其他演练'),'primary'],['再试一次',()=>beginDrill(type)],['其他演练',drills]],home);return
  }
  if(type==='sea'){
   const end=p.sea.cleared?'穿过双岩':({time:'暴露时间过长',fall:'从坡缘滑落',injury:'生命耗尽',hurt:'跌伤加重',cold:'严重失温',dry:'水分耗尽',hunger:'饥饿难行'})[p.result]||'提前收营';
   const seconds=Math.floor(p.t);
-  showModal('演练复盘　/　九层石海',end,
+  finishDrill('演练复盘　/　九层石海',end,
    `<p>用时 ${Math.floor(seconds/60)} 分 ${seconds%60} 秒，行走约 ${Math.round(p.sea.walk)} 米。重返走过的位置 ${p.sea.returns||0} 次，横移与折返多走约 ${Math.round(p.sea.extra||0)} 米。</p>
    <p class="fact">生命 ${p.health}　体力 ${Math.ceil(p.stamina)}　保暖 ${Math.ceil(p.heat)}　电量 ${Math.ceil(p.batt)}%</p>
    <p>${p.sea.inBasin?"你走进过侧沟，那里比山梁更容易积雾。":""}新雪会覆盖旧痕，眼前的脚印也可能早于你到达这里。</p>
@@ -141,7 +149,7 @@ function debrief(){
  type==='glare'&&(p.blind||p.latency)?'雪盲发作':type==='glare'?'眼睛受到保护':
  type==='powder'?'风雪渐停':type==='charge'?(p.scared?'避开冲撞':'安全避让'):type==='freeze'?'电量消耗 '+Math.ceil(p.startEnergy-p.batt)+'%':
  type==='rain'?'衣物干燥 '+Math.round((1-p.wet)*100)+'%':type==='sun'?'保暖恢复 '+Math.round(p.heat-55):'演练结束';
- showModal('演练复盘　/　'+(base?'雪地营地':q[0]),reason,
+ finishDrill('演练复盘　/　'+(base?'雪地营地':q[0]),reason,
  `<p>${base?'化雪制水 '+p.melted+' 份，剩余气量 '+p.fuel+'%。':review[type]||q[1]}</p>
  <p class="fact">生命 ${p.health}　体力 ${Math.ceil(p.stamina)}　保暖 ${Math.ceil(p.heat)}　平衡 ${Math.ceil(p.steady)}</p>
  <p class="notice">事件、时间与数值均为模拟，现实中请遵守禁穿规定。</p>`,

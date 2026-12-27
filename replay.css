@@ -1,0 +1,109 @@
+/* Post-run viewer. Never adds elements to the walking HUD. */
+#text .replayOpen{display:flex;gap:14px;align-items:center;justify-content:flex-start;width:100%;margin:0 0 12px;padding:12px 16px;text-align:left;border:1px solid #ebb27989;border-radius:10px;background:linear-gradient(98deg,#192c35 0%,#273944da 45%,#332f26a1),url(hills/13.jpg) 65% 50%/cover;color:#ffd6a5;font-weight:650;line-height:1.45}
+#text .replayOpen svg{border:1px solid #ffcc91a1;border-radius:50%;width:36px;height:36px;padding:8px;background:#4f3629af;flex:none}
+.replayOpen span{flex:auto}
+#text .replayOpen small{display:block;color:#edf3f3;font-weight:400;font-size:13px}
+.replayOpen em{font-size:13px;font-style:normal;white-space:nowrap}
+#options .replayEntry{background:#124844;border-color:#8fdbc598;color:#cefff4}
+#panel.replayPanel{width:min(714px,96vw);max-height:95vh;max-height:95dvh;scrollbar-width:thin;background:linear-gradient(165deg,#1a3441,#10222d 62%,#0d1d26)}
+#panel.replayPanel article{padding:22px 26px 18px}
+#panel.replayPanel #panelTitle{font-size:26px;line-height:1.25;margin:4px 0 12px}
+#panel.replayPanel #type{padding-right:36px;font-size:13px;letter-spacing:.07em}
+#panel.replayPanel #options{margin-top:11px}
+#panel.replayPanel #options button{min-height:39px;padding:6px 15px;font-size:15px}
+.replayBox{font:14px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;color:#d6e0e4;letter-spacing:0}
+.replayBox button,.replayBox select{min-height:38px;min-width:0;padding:4px 11px;white-space:nowrap;line-height:1.3;color:#e0eeee;border-radius:7px;border:1px solid #88b0c440;background:#162e3a;font:inherit;transition:none}
+.replayBox select{color-scheme:dark;text-overflow:ellipsis;cursor:pointer}
+.replayBox button:hover:not(:disabled),.replayBox select:hover{border-color:#a2c6d5}
+.replayBox button:disabled{opacity:.48;cursor:default}
+.replayBox button:focus-visible,.replayBox select:focus-visible,.rpTrack:focus-within{outline:2px solid #f7c68a;outline-offset:1px}
+.replayBox svg{width:19px;height:19px;flex:none}
+.rpChoices,.rpTools,.rpLegend,.rpPicks,.rpBottom,.rpSky{display:flex;align-items:center;gap:8px}
+.rpChoices{margin:0 0 11px}
+.rpChoices button[aria-pressed=true]{background:#e0a16825;border-color:#e3ad77;color:#ffd299}
+.rpChoices span,.rpTools span{margin-left:auto}
+#text .rpChoices b{font-size:18px;color:#ffd6a7}
+.rpMap{position:relative;isolation:isolate;overflow:hidden;border:1px solid #477078a1;background:#13323b;border-radius:11px;height:clamp(170px,25vh,232px)}
+.rpMap:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#05131bd9,transparent 25%,transparent 74%,#07161fe0)}
+.rpMap canvas{width:100%;height:100%;position:absolute;inset:0;z-index:-2}
+.rpSky,.rpBottom{position:absolute;left:15px;right:15px;justify-content:space-between;font-size:13px;color:#e4eef1;text-shadow:0 1px 3px #081216}
+.rpSky{top:11px}
+#text .rpSky b{font:600 18px/1.4 var(--serif);letter-spacing:.06em}
+.rpBottom{bottom:9px}
+.rpBottom strong{font-size:15px;color:#fff4d9}
+.rpLegend{font-size:12px;color:#b0cbd4;justify-content:center;gap:19px;margin:7px 0 10px}
+.rpLegend span{display:flex;align-items:center;gap:5px}
+.rpLegend span:before{content:'';display:block;border-top:3px solid #83f4d3;width:16px}
+.rpLegend span:nth-child(2):before{border-color:#ffad63}
+.rpLegend span:nth-child(3):before{width:8px;height:8px;border:0;border-radius:50%;background:#ff7566}
+.rpLegend span:last-child:before{border-top:2px dashed #b2c1c4}
+.rpStats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.rpStats button{font-size:13px;color:#b7ccd5;gap:6px;padding:4px 1px;border-color:transparent;background:#ffffff05}
+#text .rpStats b{font-size:17px;font-weight:600;color:var(--stat)}
+.rpStats button[aria-pressed=true]{border-color:var(--stat);background:#e9fcff0e;color:#fff}
+.rpTrack{height:50px;background:#081a228a;border-radius:5px;position:relative;isolation:isolate;margin:6px 4px;touch-action:none}
+.rpTrack canvas{position:absolute;inset:0;width:100%;height:100%}
+.rpTrack i{position:absolute;top:0;height:100%;width:2px;background:#ffefd8;pointer-events:none;transform:translateX(-1px)}
+.rpTrack i:after{content:'';position:absolute;bottom:0;left:-5px;width:12px;height:12px;border-radius:50%;background:#fff4e5;box-shadow:0 1px 5px #03131a}
+#rpSlide{opacity:0;cursor:ew-resize;position:absolute;width:calc(100% + 16px);height:100%;margin:0;inset:0 auto 0 -8px;touch-action:none}
+.rpTools{margin:8px 0 11px}
+.rpTools button{min-width:40px}
+.rpTools span{font-size:13px;color:#afc4d0;margin-right:3px}
+.rpTools #rpPlay{background:#ffb177;color:#251606;border:0;min-width:53px}
+#rpRate{width:54px;font-weight:600}
+.rpPicks{display:grid;grid-template-columns:auto 1fr}
+.rpPicks:has(#rpRegions){grid-template-columns:auto 1fr 1fr}
+#rpRisk{color:#ffca94;gap:6px;border-color:#e6ac6e7d;background:#ef9b5414}
+.rpNote{margin:11px 0 6px;min-height:67px;border-left:3px solid #86c8b7;padding:8px 12px;border-radius:0 7px 7px 0;background:#f4ffff08}
+.rpNote[data-risk="2"]{border-color:#ffb174}
+.rpNote[data-risk="3"]{border-color:#ff8671}
+.rpNote div{margin-top:2px;color:#c2d5df;font-size:14px;line-height:1.6}
+.rpRecap{color:#ffd1a2;font-size:14px}
+.rpFoot{color:#a6bdc7;font-size:12px;margin-top:4px}
+@media(max-width:570px),(max-height:650px){
+ #panel.replayPanel article{padding:14px 15px 13px}
+ #panel.replayPanel #panelTitle{font-size:22px;margin:4px 0 9px}
+ #panel.replayPanel #type{font-size:12px}
+ .replayBox{font-size:13px}
+ .replayBox button,.replayBox select{padding:4px 7px}
+ .rpSky,.rpBottom{left:10px;right:10px;font-size:12px}
+ #text .rpSky b{font-size:15px;letter-spacing:0}
+ .rpStats{gap:3px}
+ .rpStats button{padding:4px 0;flex-direction:column;font-size:12px;gap:0}
+ #text .rpStats b{font-size:15px}
+ .rpTools,.rpChoices,.rpPicks{gap:5px}
+ .rpTrack{height:43px}
+ .rpTools button{min-width:36px;padding:4px}
+ .rpTools #rpPlay{min-width:43px}
+ .rpTools span{font-size:12px}
+ #rpRate{width:43px}
+ .rpLegend{gap:11px;margin:6px 0}
+ .rpLegend span{gap:3px}
+ .rpLegend span:before{width:12px}
+ .rpMap{height:clamp(149px,21vh,178px)}
+ .rpNote{margin-top:8px;padding:7px 9px}
+ .rpNote div,.rpRecap{font-size:13px}
+ .rpPicks:has(#rpRegions){grid-template-columns:auto minmax(0,1fr)}
+ #rpRegions{grid-column:1/-1}
+ #text .replayOpen{padding:9px 10px;gap:9px;margin:0 0 9px}
+ .replayOpen em{display:none}
+ #text .replayOpen small{font-size:12px}
+}
+@media(max-width:360px){
+ .rpChoices span{font-size:0}
+ .rpChoices span:before{content:'生命 ';font-size:12px}
+ .rpLegend{font-size:11px;gap:7px}
+ .rpTools button{min-width:32px}
+ .rpSky{align-items:flex-start}
+ .rpSky span{text-align:right}
+}
+@media(min-width:760px) and (max-height:545px){
+ #panel.replayPanel{width:96vw}
+ .replayBox{display:grid;column-gap:18px;grid-template-columns:1fr 1fr;align-items:start}
+ .rpMap{grid-area:1/1/4/2;height:172px}
+ .rpLegend{grid-area:4/1}
+ .rpChoices{grid-area:5/1;margin-bottom:0}
+ .rpStats,.rpTrack,.rpTools,.rpPicks,.rpNote{grid-column:2}
+ .rpRecap,.rpFoot{grid-column:1}
+ .rpPicks:has(#rpRegions){grid-template-columns:auto 1fr}
+}
