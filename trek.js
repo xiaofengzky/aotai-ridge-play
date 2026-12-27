@@ -26,7 +26,7 @@ class Trek{
    if(!prior.bag){this.hurt=0;this.stamina=Math.max(this.stamina,65);this.heat=Math.max(this.heat,60)}
   }
   this.steps=[];this.stepGap=0;this.snowFill=0;
-  this.surfaceSnow=prior?.surfaceSnow??prior?.skyEnd?.snow??null;
+  this.groundWet=prior?.groundWet??0;this.surfaceSnow=prior?.surfaceSnow??prior?.skyEnd?.snow??null;
   this.layoutId=g.layout();
   this.sea=index===10?{entered:false,cleared:false,bump:0,returns:0,walk:0}:null;
   if(rushRun)this.rushSeed=rushSeed(run,index);
@@ -50,7 +50,7 @@ class Trek{
    return Math.max(-.38,Math.min(.26,Math.atan2(dy,d)-.12))
   }
   return Math.atan2(this.g.ground(this.g.trail(this.z+d),this.z+d)-this.g.ground(this.x,this.z),d)-.11}
- get stats(){return {tape:trailLog.section(this),routeReview:walkSummary(this),skyShift:this.frontShift+this.minuteShift*.72,afterTale:this.afterTale,stress:this.stress,peakStress:this.peakStress,recentTales:this.recentTales,breatheAt:this.breatheAt,run:this.run,health:this.health,uv:this.uv,latency:this.latency,blind:this.blind,eyeRest:this.eyeRest,guard:this.guard,records:this.records.slice(),damage:this.damage,...trailStats(this),...wornStats(this),used:this.t,low:this.tempMin,wind:this.windMax,hurt:this.hurt,bruises:this.bruises,miss:this.chapterMistakes,observed:this.recorded?this.species:0,scared:this.scared,heat:this.heat,batt:this.batt,stamina:this.stamina,wet:this.wet,shell:this.shell,full:this.full,drink:this.drink,bag:{...this.bag},steady:this.steady,injuryCd:this.injuryCd,lamp:this.lamp,caution:this.caution,phase:this.phase,elapsed:this.elapsed,skyEnd:{...this.baseSky},surfaceSnow:this.surfaceSnow}}
+ get stats(){return {tape:trailLog.section(this),routeReview:walkSummary(this),skyShift:this.frontShift+this.minuteShift*.72,afterTale:this.afterTale,stress:this.stress,peakStress:this.peakStress,recentTales:this.recentTales,breatheAt:this.breatheAt,run:this.run,health:this.health,uv:this.uv,latency:this.latency,blind:this.blind,eyeRest:this.eyeRest,guard:this.guard,records:this.records.slice(),damage:this.damage,...trailStats(this),...wornStats(this),used:this.t,low:this.tempMin,wind:this.windMax,hurt:this.hurt,bruises:this.bruises,miss:this.chapterMistakes,observed:this.recorded?this.species:0,scared:this.scared,heat:this.heat,batt:this.batt,stamina:this.stamina,wet:this.wet,shell:this.shell,full:this.full,drink:this.drink,bag:{...this.bag},steady:this.steady,injuryCd:this.injuryCd,lamp:this.lamp,caution:this.caution,phase:this.phase,elapsed:this.elapsed,skyEnd:{...this.baseSky},groundWet:this.groundWet,surfaceSnow:this.surfaceSnow}}
  climate(){
   const h=this.hard,t=this.t,z=this.i?this.best:this.best*END/this.end,s=this.seed;
   const f=limit((z+.35*this.late+Math.sin(t*.067+s)*6-28)/154)*2;
@@ -73,7 +73,18 @@ class Trek{
   // Save the background climate separately to avoid applying the same front twice at a seam.
   this.baseSky??={};
   for(const key of skyKeys)this.baseSky[key]=this[key];
-  front(this);passingSky(this);if(this.rush)rushClimate(this);this.windMax=Math.max(this.windMax,Math.round(this.wind));this.tempMin=Math.min(this.air,this.tempMin)
+  front(this);passingSky(this);if(this.rush)rushClimate(this);
+  if(this.summer){
+   const start=15+1.7*Math.sin(s),u=t-start;
+   const cloud=limit((u+7)/12)*limit((36-u)/13);
+   this.rain=limit(u/6)*limit((28-u)/7)*(.86+.13*Math.sin(.68*t));
+   this.flakes=this.hail=this.snow=this.dark=0;
+   this.air=Math.round(15-6*cloud+Math.sin(.28*t+s));
+   this.wind=3+7*cloud+3*this.gust+Math.sin(.49*t);
+   this.storm=.035+.79*cloud;this.fog=.0011+.015*cloud*cloud;
+   this.weather=this.rain>.09?'阵雨':cloud>.32?'阴云':u>25?'雨后放晴':'晴';
+  }
+  this.windMax=Math.max(this.windMax,Math.round(this.wind));this.tempMin=Math.min(this.air,this.tempMin)
  }
  finish(c){this.result=c;this.auto=false}
  action(key){
@@ -206,14 +217,16 @@ class Trek{
   underfoot(this,dt,Math.hypot(this.x-px,this.z-pz),fast);leavePrint(this,px,pz);
   if(this.canAct&&this.auto)this.auto=false
   this.best=Math.max(this.best,this.z);this.speed=field?Math.hypot(this.x-px,this.z-pz)/dt:motion*speed;
-  this.phase+=this.speed*dt*4.25;
   const alt=this.g.ground(this.x,this.z);
+  const travelled=Math.hypot(this.x-px,this.z-pz);
+  if(typeof ridgeSteps!=='undefined')ridgeSteps.travel(this,motion>0?travelled:0,dt,(alt-before)/Math.max(.01,travelled));
   this.y=mix(this.y,(field?this.g.soleHeight(this.x,this.z):alt)+1.65-(this.caution?.15:0),dt*(field?7:11));
   this.offset=this.x-(field?this.g.crest(this.z):this.g.trail(this.z));let d=Math.abs(this.offset),edge=field?18:this.g.edge(this.z);
   this.exposed=d>edge-.79;
   if(d>edge+.1){this.edgeTime+=dt;if(this.edgeTime>.8||d>edge+1.2){this.finish('fall');return}}else this.edgeTime=0;
   const h=this.hard?1.25:1,ice=this.hail+this.flakes*.61;
   let strain=(this.rock?3.5:0)+(fast?(this.rock?28:8):0)+gust*(this.knife?28:13)+ice*6+(this.dark>.6&&!this.lamp?10:0)+(this.stamina<25?10:0)+(this.exposed?20:0);
+  if(this.summer)strain+=this.groundWet*(fast?16:this.caution?.9:4);
   strain+=limit((this.stress-55)/45)*(fast?12:4);strain+=this.powderLoad*(fast?5.2:1.5);
   if(this.rush)strain=rushBalance(this,strain,fast);
   if(this.bag.boots)strain*=1.09-.35*this.condition.boots/100;strain+=burden*4+this.rime*5;
@@ -252,6 +265,10 @@ class Trek{
 // Surface snow is carried between regions. The old weather signal provides
 // the local seasonal base. Falling and thawing take simulated time.
 function settleSnow(a,dt){
+ // Soil retains the shower after the rain passes, independently of the coat.
+ const moisture=a.groundWet||0;
+ const evaporation=.005+.00095*Math.max(0,a.air)+.00052*a.wind;
+ a.groundWet=limit(moisture+dt*(a.rain*.29*(1-moisture)-evaporation*(1-a.rain)));
  const demo=a.powderRun;
  if(demo){
   const t=a.t,burst=limit(t/3)*limit((23-t)/5),sun=limit((t-22)/6);

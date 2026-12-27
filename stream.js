@@ -52,7 +52,8 @@ function forward(){
  p.lookAt=old.lookAt-old.t;p.speed=old.speed;p.scan=old.scan;p.hurt=old.hurt;
  p.offset=old.offset;p.edgeTime=old.edgeTime;
  p.phase=old.phase;
- stepAt=stepAt-old.t;beat-=old.t;
+ if(typeof ridgeSteps!=='undefined')ridgeSteps.cross(old,p);
+ p.nextBreath=Math.max(0,(old.nextBreath||0)-old.t);
  tipUntil=msgUntil=-1;signalTime=rumbleTime=0;
  needsResize=true;
  if(p.rush)trailLog.sample(p,true);

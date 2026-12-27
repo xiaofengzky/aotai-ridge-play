@@ -1,0 +1,11 @@
+.stepMix{text-align:left;padding:6px 0 2px}
+.stepMix label{display:flex;justify-content:space-between;font-weight:600}
+.stepMix output{font-variant-numeric:tabular-nums;color:#ffbb7a}
+.stepMix input{display:block;width:100%;margin:3px 0 12px;accent-color:#ff9753;cursor:pointer;height:38px;touch-action:pan-y}
+.stepMix div{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.stepMix button{padding:0;min-height:44px;font-size:14px;border-radius:7px;border:1px solid #ecf6ff40;background:#dbeaff0c;color:#f2f7f7}
+.stepMix button[aria-pressed=true],.stepMix button:hover{background:#ffae6529;border-color:#ffae65;color:#ffcb96}
+.stepMix small{display:block;color:#cedadd;line-height:1.6;font-size:13px;min-height:3em;margin-top:14px}
+#summerDrill{background:linear-gradient(108deg,#244940,#183437);border:1px solid #9ac9a059}
+#summerDrill em{color:#cce5ad}
+@media(max-width:390px){.stepMix div{grid-template-columns:repeat(3,1fr)}}

@@ -52,6 +52,7 @@ out vec4 frag;
 uniform sampler2D surface,depthMap,horizon,letters,river;
 uniform vec3 marker,notice,belt,water;
 uniform vec4 climate,sun,groundState,cloudBank;
+uniform vec2 soil;
 uniform vec4 hoof[3],sole[32];
 uniform vec2 tread[32];
 const vec3 lightDir=vec3(.47,.55,.69);
@@ -93,6 +94,10 @@ vec3 sky(vec3 ray){
  vec3 edges=textureOffset(horizon,uvSky,ivec2(1,0)).rgb+textureOffset(horizon,uvSky,ivec2(-1,0)).rgb+
             textureOffset(horizon,uvSky,ivec2(0,1)).rgb+textureOffset(horizon,uvSky,ivec2(0,-1)).rgb;
  col+=clamp((4.*col-edges)*.14,vec3(-.036),vec3(.036));
+ // Stronger aerial perspective on clear ridges. Preserve edges in the panorama.
+ float clearDay=(1.-cloud)*(1.-night)*(1.-twilight)*sat(1.-fog*28.);
+ float hills=sm((.38-h)*2.9)*sm((.85-col.b)*4.);
+ if(area>=0)col=mix(col,vec3(.305,.489,.655),hills*clearDay*(.18+soil.y*.18));
  return mix(255.*col,vec3(60,115,160),sm((h-1.)*1.8));
 }
 float footprint(vec2 p){
@@ -247,9 +252,20 @@ vec3 surfaceColor(vec3 c,vec3 a,vec3 ray,float d,int mat,int info){
   }else if(mat==3)v*=.24*nearWeight;
   c+=vec3(1,.98,.93)*v*sat(1.-d*.013);
  }
+ if(soil.y>.5&&(mat==0||mat==7)){
+  // Keep the earth ochre. Change only grass and scattered patches of fine scree.
+  float grassMask=sm((c.g-c.r+14.)*.065)*sm((c.g-c.b-5.)*.04);
+  float patches=.5+.3*sin(z*1.48+x*1.27)+.2*cos(x*3.25-z*.62);
+  c*=mix(vec3(1.),vec3(.79,1.12,.78),grassMask*(.91-.3*patches));
+  if(mat==0&&d<26.){
+   float grit=sm((patches-.62)*5.5)*sat(1.-d*.038);
+   c=mix(c,vec3(dot(c,vec3(.29,.59,.12)))*vec3(1.02,1.,.95),grit*.69);
+  }
+ }
  if(mat==0||mat==2){
-  if(rain>.01){
-   float damp=rain*sat(.68+tx(p*vec2(6,4))*.026);
+  float waterFilm=max(rain,soil.x*.92);
+  if(waterFilm>.01){
+   float damp=waterFilm*sat(.68+tx(p*vec2(6,4))*.026);
    c*=1.-.21*damp;
    if(!wall&&d<18.)c+=vec3(34,44,54)*damp*sat(1.1+ray.y)*sat(.32+tx(p*vec2(4,6))*.047);
   }
@@ -321,6 +337,8 @@ void main(){
    c+=vec3(14.,5.,-6.)*gap*twilight*direct;
   }
   float veil=sat((d-9.)*.00376+.22*sm((eye.y-w.y-12.)*.052)+.17*sm((d-61.)*.015));
+  float farSlope=sm((d-24.)*.014)*(1.-cloud)*(1.-night)*(1.-twilight);
+  c=mix(c,vec3(88.,127.,156.),farSlope*.21);
   float f=fog*d;
   c=mix(c,haze,1.-(1.-veil)/(1.+f+f*f*.72));
  }

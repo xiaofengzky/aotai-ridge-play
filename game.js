@@ -98,7 +98,7 @@ function sync(){
 for(let b of document.querySelectorAll('[data-hard]'))b.onclick=()=>{if(!loading){hard=b.dataset.hard==='1';sync()}};
 async function getEngine(){
  if(engine)return;
- const bytes=await fetch('mountain.wasm?v=18').then(r=>r.arrayBuffer());
+ const bytes=await fetch('mountain.wasm?v=22').then(r=>r.arrayBuffer());
  const loaded=await WebAssembly.instantiate(bytes,{});engine=loaded.instance.exports;wasmModule=loaded.module;
  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=512;
  let c=canvas.getContext('2d');c.font='bold 106px serif';c.textBaseline='middle';c.textAlign='center';
@@ -115,7 +115,7 @@ async function getEngine(){
  for(let k=0;k<buf.length;k++)buf[k]=data[4*k+3];
 }
 function home(){
- if(location.hash==='#rush')history.replaceState(null,'',location.pathname+location.search);
+ if(['#rush','#summer','#sound'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
  detour=null;lesson=null;$('camp').hidden=true;scene.style.filter='';
  staging=null;spare=null;
  if(panel.open)panel.close();resetInput();active=false;paused=false;p=null;
@@ -167,7 +167,7 @@ async function launch(i,restore=false){
   trailLog.sample(p,true);
   observedAt=p.elapsed;spotTimers={};
   $('log').classList.toggle('dot',newFind);
-  rumbleTime=signalTime=0;lastSave=p.t;prevDraw=lastHud=stepAt=beat=msgUntil=0;
+  rumbleTime=signalTime=0;lastSave=p.t;prevDraw=lastHud=msgUntil=0;
   tipUntil=i===0?9:-1;document.body.classList.add('active');
   $('cover').hidden=true;$('hud').hidden=false;$('atlasHUD').hidden=!!lesson;$('log').hidden=!!lesson||!!detour;$('camp').hidden=!!lesson&&lesson!=='base'&&lesson!=='sea';$('pauseBtn').hidden=false;
   active=true;resize();updateHud();draw();loading=false;curtain.hidden=true;save();
@@ -349,7 +349,7 @@ function key(e,right){
 window.addEventListener('keydown',e=>key(e,true));window.addEventListener('keyup',e=>key(e,false));
 function neutral(){resetInput();if(active&&!paused&&!p.result)pause();audioChange()}
 window.addEventListener('blur',neutral);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)neutral();else audioChange()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){ridgeSteps.stopPreview();neutral()}else audioChange()});
 window.addEventListener('resize',resize);
 scene.addEventListener('pointerdown',e=>{
  if(!active||paused||look||e.button>0)return;
@@ -390,13 +390,13 @@ for(let ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventLis
  let full=document.fullscreenElement||document.webkitFullscreenElement;icon('fs',full?'sm':'full');
  $('fs').title=full?'退出全屏':'全屏';$('fs').setAttribute('aria-label',$('fs').title);
 });
-let audio,amb,low,whistle,rainGain,streamGain,foamGain,stepAt=0,beat=0,noise,master;
+let audio,amb,low,whistle,rainGain,streamGain,foamGain,noise,master;
 function buildSound(){
  audio=new(window.AudioContext||window.webkitAudioContext)();
  const n=audio.sampleRate*6;noise=audio.createBuffer(1,n,audio.sampleRate);
  const d=noise.getChannelData(0);
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
- master=audio.createGain();master.gain.value=0;master.connect(audio.destination);
+ master=audio.createGain();master.gain.value=0;master.connect(audio.destination);ridgeSteps.init(audio,master,noise);
  function layer(f,q,type){
   const s=audio.createBufferSource();s.buffer=noise;s.loop=true;
   const flt=audio.createBiquadFilter();flt.type=type;flt.frequency.value=f;flt.Q.value=q;
@@ -417,7 +417,7 @@ function audioChange(){
  }
  if(on)audio.resume().catch(()=>{});
  master.gain.setTargetAtTime(on?(inside?.43:.77):0,audio.currentTime,.095);
- if(on&&!active){streamGain.setTargetAtTime(0,a,.13);foamGain.setTargetAtTime(0,a,.13);low.setTargetAtTime(.44,audio.currentTime,.16);whistle.setTargetAtTime(.062,audio.currentTime,.16);rainGain.setTargetAtTime(0,audio.currentTime,.16)}
+ if(on&&!active){streamGain.setTargetAtTime(0,a,.13);foamGain.setTargetAtTime(0,a,.13);low.setTargetAtTime(.17,audio.currentTime,.16);whistle.setTargetAtTime(.021,audio.currentTime,.16);rainGain.setTargetAtTime(0,audio.currentTime,.16)}
 }
 $('sound').onclick=()=>{
  try{
@@ -440,22 +440,15 @@ function pulse(Hz,duration,amp,bump=false,pan=0,delay=0){
 function soundTick(){
  if(!audio||!ambient||paused)return;
  const a=audio.currentTime;
- low.setTargetAtTime(.35+.022*p.wind+.08*Math.sin(p.t*1.6),a,.28);
- whistle.setTargetAtTime(p.wind*.009,a,.22);rainGain.setTargetAtTime(p.rain*.079+p.flakes*.027,a,.3);
+ const trees=[1,2,3,8,16,17,20].includes(p.i);
+ const air=(.84+.13*Math.sin(p.t*.78)+.06*Math.sin(p.t*1.79))*(trees?.62:1);
+ low.setTargetAtTime((.083+.015*p.wind)*air,a,.44);
+ whistle.setTargetAtTime(.0036*Math.max(0,p.wind-3)*air,a,.38);
+ rainGain.setTargetAtTime(p.rain*.047+p.flakes*.009,a,.35);
  const creek=[1,17,20].includes(p.i)?clamp((p.z-24)/17)*clamp((223-p.z)/18)*clamp(.75+(p.offset||0)*.115):0;
  streamGain.setTargetAtTime(creek*(.081+.022*Math.sin(p.elapsed*2.76))+.29*p.flood,a,.21);
  foamGain.setTargetAtTime(creek*.013+.064*p.flood,a,.24);
- if(p.speed>.2&&p.t>stepAt){stepAt=p.t+.73/Math.max(.53,p.speed);const pan=Math.sin(p.phase)>0?.31:-.31;
- if(p.rain>.2){pulse(2080,.18,.12,false,pan);pulse(1210,.21,.09,false,pan,.087)}
- else if(p.rock&&p.snow<.35){pulse(2490,.089,.106,false,pan);pulse(1680,.15,.08,false,pan,.055)}
- if(p.snow>.35){pulse(1910,.22,.28);pulse(750,.31,.53)}
- else pulse(p.rock?1070:530,.24,.47);pulse(154,.14,.23,true)}
- const strain=Math.max(p.rush?clamp((p.rush.hr-88)/95):0,clamp((p.stress-45)/52),clamp((42-p.stamina)/40));
- if(strain>.08&&p.t>beat){
-  beat=p.t+(p.rush?60/p.rush.hr:.88-strain*.39);
-  pulse(94,.19,.07+.18*strain,true);pulse(71,.15,.045+.095*strain,true,0,.135);
-  if(p.t>=(p.nextBreath||0)){pulse(860,.77,.06+.09*strain,false,.14);p.nextBreath=p.t+3.2-1.5*strain}
- }
+ ridgeSteps.breathe(p);
  if(p.t>=(p.nextRustle||0)){
   const side=Math.sin(p.windAngle-p.yaw);
   if(p.high&&p.wind>7)pulse(620+p.wind*18,1.28,.14+p.gust*.11,false,side*.81);
@@ -480,7 +473,7 @@ function nature(){
   bull.soundHit=true;pulse(121,.39,.79,true);pulse(355,.31,.76)
  }
  if(p.t>signalTime||p.bull?.phase==='rush'&&signalTime-p.t>.19){
-  if(p.bull?.phase==='rush'||p.tumble){pulse(164,.15,.36,true);pulse(430,.23,.4);signalTime=p.t+(p.bull?.phase==='rush'?.18:.33)}
+  if(p.bull?.phase==='rush'||p.tumble){pulse(580,.19,.41);pulse(1700,.14,.19);signalTime=p.t+(p.bull?.phase==='rush'?.18:.33)}
   else if(p.safeToWait){let tone=[0,105,1540,1930,380,2360][p.species];pulse(tone,.48,.14,true,.83*Math.sin(Math.atan2((p.bull?.x??p.g.trail(p.wildZ))-p.x,p.wildZ-p.z)-p.yaw));signalTime=p.t+1.67}
   else if(!p.high&&!p.storm){pulse(1270,.3,.042,true);signalTime=p.t+7.3}
   else if(p.hail>.2){pulse(2330,.08,.37);signalTime=p.t+.18}
@@ -492,7 +485,7 @@ function updateHud(){
  const ratio=p.rush?(p.i-rushStart+p.best/p.end)/3:detour?p.best/p.end:runRatio(p.i,p.best);
  $('bar').hidden=inSea(p);
  set('sector',p.rush?(p.rush.demo?'示范 ':'速穿 ')+(p.i-rushStart+1)+'/3':detour?'下撤 '+Math.floor(100*ratio)+'%':lesson?'演练':inSea(p)?'山程':(isPick(book)?'选点 ':'')+Math.floor(100*ratio)+'%');set('watch',p.rush?p.clock.slice(-5):p.clock);
- set('mission',detour?p.node[0]:p.info[0]);set('air',p.air+'°C');set('gust',Math.round(p.wind)+' m/s');set('batt',Math.ceil(p.batt)+'%');
+ set('mission',p.summer?'夏日山脊 · '+p.info[0]:detour?p.node[0]:p.info[0]);set('air',p.air+'°C');set('gust',Math.round(p.wind)+' m/s');set('batt',Math.ceil(p.batt)+'%');
  $('batt').style.color=p.batt<18?'#ff9d72':'';
  $('bar').firstElementChild.style.transform='scaleX('+ratio+')';
  const field=inSea(p),cruise=p.auto||!!p.shuffleAuto;
@@ -586,10 +579,10 @@ function snowfield(){
 function draw(){
  if(!p||!active)return;
  if(needsResize)resize();
- const cold=clamp((37-p.heat)/34),step=Math.min(1,p.speed/1.6);
+ const cold=clamp((37-p.heat)/34),step=ridgeSteps.swing(p);
  const swing=weakMotion?0:1;
  const breath=p.rush?Math.sin(p.rush.breath*6.283)*clamp((p.rush.hr-98)/76)*swing:0;
- const bob=.017*breath-.12*p.footSlip*swing+(Math.sin(p.phase)*step*.036+Math.cos(p.t*43)*cold*.019)*swing;
+ const bob=.017*breath-.12*p.footSlip*swing+(-Math.cos(p.phase+.63)*step*.023+Math.cos(p.t*43)*cold*.019)*swing;
  let pitch=p.pitch+.0045*breath+(Math.sin(p.phase*.5)*step*.004+Math.cos(p.t*31)*cold*.008)*swing;
  let yaw=p.yaw+Math.sin(p.t*35)*cold*.009*swing;
  if(p.impact>0&&p.lastHit==='被撞倒'&&swing){
@@ -603,7 +596,7 @@ function draw(){
  const args=[scene.width,scene.height,lensLength(),p.x,p.y+bob,p.z,yaw,pitch,p.elapsed,p.fog,p.storm,p.dark,p.snow,p.lamp?(.45+.55*clamp(p.batt/17)):0,p.wind];
  const observeNow=!lesson&&!detour&&((p.species&&!p.recorded&&!p.passed&&Math.abs(p.wildZ-p.z)<27)||
    sights.some(([i,z],j)=>i===p.i&&!finds['s'+j]&&Math.abs(z-p.z)<52));
- args.push(p.weather==='晨光'||p.weather==='夕照'?1:clamp(1-Math.abs(p.dark-.46)*3));
+ args.push(p.weather==='晨光'||p.weather==='夕照'?1:clamp(1-Math.abs(p.dark-.46)*3),p.groundWet||0,+!!p.summer);
  if(ridgeDisplay.paint(engine,args,rot,observeNow))observe();
  snowfield();rushAtmosphere(p,paint,fx.width,fx.height);elementsFX();
 }
@@ -642,6 +635,8 @@ function loop(now){
  if(p.t-lastSave>5)save();
 }
 function replayLink(){
+ if(location.hash==='#summer'&&!active&&!loading)summerIntro();
+ if(location.hash==='#sound'&&!active&&!loading)ridgeSteps.settings(home);
  if(location.hash==='#rush'&&!active&&!loading)rushIntro();
  if(location.hash==='#replay'&&!active&&!loading)openReplay(trainingCases[0],drills,'白毛风',0)
 }

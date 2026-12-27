@@ -45,7 +45,7 @@ function begin(){
  document.body.classList.add('active');
  $('hud').hidden=false;$('pauseBtn').hidden=false;$('cover').hidden=true;
  $('scene').style.transform='';$('loading').textContent='';$('vignette').style.background='';
- stepAt=0;beat=0;tipUntil=14;msgUntil=0;last=performance.now();
+ tipUntil=14;msgUntil=0;last=performance.now();
  resize();updateHud();audioChange();draw();
 }
 function home(){
@@ -166,7 +166,7 @@ function key(e,right){
 window.addEventListener('keydown',e=>key(e,true));window.addEventListener('keyup',e=>key(e,false));
 function neutral(){resetInput();if(active&&!paused&&!p.result)pause();audioChange()}
 window.addEventListener('blur',neutral);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)neutral();else audioChange()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){ridgeSteps.stopPreview();neutral()}else audioChange()});
 window.addEventListener('resize',resize);
 scene.addEventListener('pointerdown',e=>{
  if(!active||paused||look||e.button>0)return;
@@ -207,13 +207,13 @@ for(let ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventLis
  let full=document.fullscreenElement||document.webkitFullscreenElement;icon('fs',full?'sm':'full');
  $('fs').title=full?'退出全屏':'全屏';$('fs').setAttribute('aria-label',$('fs').title);
 });
-let audio,amb,low,whistle,rainGain,stepAt=0,beat=0,noise,master;
+let audio,amb,low,whistle,rainGain,noise,master;
 function buildSound(){
  audio=new(window.AudioContext||window.webkitAudioContext)();
  const n=audio.sampleRate*6;noise=audio.createBuffer(1,n,audio.sampleRate);
  const d=noise.getChannelData(0);
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
- master=audio.createGain();master.gain.value=0;master.connect(audio.destination);
+ master=audio.createGain();master.gain.value=0;master.connect(audio.destination);ridgeSteps.init(audio,master,noise);
  function layer(f,q,type){
   const s=audio.createBufferSource();s.buffer=noise;s.loop=true;
   const flt=audio.createBiquadFilter();flt.type=type;flt.frequency.value=f;flt.Q.value=q;
@@ -227,7 +227,7 @@ function audioChange(){
  let on=ambient&&!paused&&!document.hidden;
  if(on)audio.resume().catch(()=>{});
  master.gain.setTargetAtTime(on?.77:0,audio.currentTime,.095);
- if(on&&!active){low.setTargetAtTime(.44,audio.currentTime,.16);whistle.setTargetAtTime(.062,audio.currentTime,.16);rainGain.setTargetAtTime(0,audio.currentTime,.16)}
+ if(on&&!active){low.setTargetAtTime(.17,audio.currentTime,.16);whistle.setTargetAtTime(.021,audio.currentTime,.16);rainGain.setTargetAtTime(0,audio.currentTime,.16)}
 }
 $('sound').onclick=()=>{
  try{
@@ -235,20 +235,16 @@ $('sound').onclick=()=>{
   ambient=!ambient;icon('sound',ambient?'speak':'mute');$('sound').title=ambient?'关闭声音':'开启声音';$('sound').setAttribute('aria-label',$('sound').title);audioChange();
  }catch{active?notify('当前浏览器不支持游戏音效'):set('loading','当前浏览器不支持游戏音效')}
 };
-function pulse(Hz,duration,amp,bump=false){
- let at=audio.currentTime;let s=bump?audio.createOscillator():audio.createBufferSource();
- let flt=audio.createBiquadFilter(),gain=audio.createGain();flt.frequency.value=Hz;
- if(bump){s.frequency.value=Hz;s.frequency.exponentialRampToValueAtTime(.55*Hz,at+duration)}else s.buffer=noise;
- gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(amp,at+.014);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
- s.connect(flt);flt.connect(gain);gain.connect(master);s.start(at);s.stop(at+duration+.02);
-}
 function soundTick(){
  if(!audio||!ambient||paused)return;
  const a=audio.currentTime;
- low.setTargetAtTime(.35+.022*p.wind+.08*Math.sin(p.t*1.6),a,.28);
- whistle.setTargetAtTime(p.wind*.009,a,.22);rainGain.setTargetAtTime(p.rain*.079+p.flakes*.027,a,.3);
- if(p.speed>.2&&p.t>stepAt){stepAt=p.t+.73/Math.max(.53,p.speed);pulse(p.stones?1070:530,.24,.47);pulse(154,.14,.23,true)}
- if(p.stamina<36&&p.t>beat){beat=p.t+.47+p.stamina*.005;pulse(102,.21,.28,true)}
+ const trees=[1,2,3,8,16,17,20].includes(p.i);
+ const air=(.84+.13*Math.sin(p.t*.78)+.06*Math.sin(p.t*1.79))*(trees?.62:1);
+ low.setTargetAtTime((.083+.015*p.wind)*air,a,.44);
+ whistle.setTargetAtTime(.0036*Math.max(0,p.wind-3)*air,a,.38);
+ rainGain.setTargetAtTime(p.rain*.047+p.flakes*.009,a,.35);
+ ridgeSteps.breathe(p);
+
 }
 function hudText(id,text){let label=$(id).querySelector('span');if(label.textContent!==text)label.textContent=text}
 function updateHud(){
@@ -320,9 +316,9 @@ function snowfield(){
 function draw(){
  if(!p||!active)return;
  if(needsResize)resize();
- const cold=clamp((37-p.heat)/34),step=Math.min(1,p.speed/1.6);
+ const cold=clamp((37-p.heat)/34),step=ridgeSteps.swing(p);
  const swing=weakMotion?0:1;
- const bob=(Math.sin(p.phase)*step*.036+Math.cos(p.t*43)*cold*.019)*swing;
+ const bob=(-Math.cos(p.phase+.63)*step*.023+Math.cos(p.t*43)*cold*.019)*swing;
  let pitch=p.pitch+(Math.sin(p.phase*.5)*step*.004+Math.cos(p.t*31)*cold*.008)*swing;
  let yaw=p.yaw+Math.sin(p.t*35)*cold*.009*swing;
  let warm=p.stage===5&&p.near;

@@ -7,7 +7,8 @@ function drills(){
  const cards=Object.entries(eventInfo).filter(([k])=>k!=='powder').sort(([a],[b])=>{
   const first=['charge','flood','gust'];return (first.includes(a)?first.indexOf(a):3)-(first.includes(b)?first.indexOf(b):3)
  }).map(([key,[name,,i]])=>`<button data-test="${key}"><strong>${name}</strong><small>${chapters[i][0]}</small></button>`).join('');
- showModal('V21　/　独立演练不影响山程存档','险情演练',`
+ showModal('V22　/　独立演练不影响山程存档','险情演练',`
+ <button class="replayOpen" id="summerDrill">${glyph('feet')}<span>夏日山脊<small>草甸、碎石与一场过路雨</small></span><em>听脚下</em></button>
  <button class="replayOpen rushLaunch" id="rushDrill">${glyph('feet')}<span>长夜速穿<small>连续三段山脊 · 轻装与保暖</small></span><em>特别篇</em></button>
  <button class="replayOpen" id="demoRoute">${replayIcon('play')}<span>事故还原<small>同一场白毛风，两种选择</small></span><em>对比回放</em></button>
  <div class="wildPair">
@@ -20,13 +21,26 @@ function drills(){
  <button class="baseDrill" data-test="base">${glyph('tent')} <span><strong>雪地营地</strong><small>选址、加固帐篷，留意阵风</small></span></button></div>
  <div class="drillGrid">${cards}</div>`,[['历史复盘',()=>historyPage(drills)],['返回开场',home,'secondary']],home);
  panel.classList.add('drillPanel');
+ $('summerDrill').onclick=summerIntro;
  $('rushDrill').onclick=()=>rushIntro(drills);
  $('demoRoute').onclick=()=>openReplay(trainingCases[0],drills,'白毛风',0);
  panel.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>beginDrill(b.dataset.test))
 }
-function beginDrill(type){lesson=type;launch(type==='front'?13:type==='alone'||type==='radio'?8:type==='base'||type==='sea'?10:eventInfo[type][2])}
+function summerIntro(){
+ showModal('独立演练　/　约 1 分钟','夏日山脊',
+  '<p>从鳌山大梁的草甸起步。风会先变，随后是雨。试试走到路边，再踩回碎石上。</p><p class="notice">模拟场景，不影响山程存档。禁止擅自穿越鳌太线。</p>',
+  [['开启声音并出发',()=>{if(!ambient)$('sound').click();beginDrill('summer')},'primary'],
+   ['脚步音量与试听',()=>ridgeSteps.settings(summerIntro)],['静音出发',()=>{if(ambient)$('sound').click();beginDrill('summer')}],['返回开场',home]],home)
+}
+function beginDrill(type){lesson=type;launch(type==='summer'?4:type==='front'?13:type==='alone'||type==='radio'?8:type==='base'||type==='sea'?10:eventInfo[type][2])}
 function primeDrill(a,type){
  a.fixedSky=!['front','sea'].includes(type);
+ if(type==='summer'){
+  a.summer=true;a.plan=[];a.cache=null;a.taleAt=0;a.auto=true;
+  a.z=a.best=19;a.x=a.g.trail(a.z);a.y=a.g.ground(a.x,a.z)+1.65;
+  a.yaw=a.aim(6);a.pitch=a.slope();a.species=0;a.shell=false;a.lamp=false;
+  a.minuteShift=170;a.surfaceSnow=0;a.sky=['晴','晴','晴'];a.climate();return
+ }
  if(type==='front'){
   a.skyDemo=true;a.z=a.best=68;a.x=a.g.trail(a.z);a.y=a.g.soleHeight(a.x,a.z)+1.65;
   a.auto=false;a.plan=[];a.cache=null;a.species=0;a.sky=['薄云','薄云','薄云'];
@@ -83,6 +97,10 @@ function primeDrill(a,type){
  }
 }
 function pauseLesson(){
+ if(lesson==='summer'){
+  showModal('演练已暂停','夏日山脊','<p>试试稳步、快走和横移。雨停后，地面还会留下一段时间的水迹。</p>',
+   [['继续演练',resume,'primary'],['脚步音量与试听',()=>ridgeSteps.settings(pauseLesson)],['重新演练',summerIntro],['返回开场',home]],resume);return
+ }
  if(lesson==='front'){
   showModal('演练已暂停','风雪过境','<p>山脊上有一道云带。可以留在原地，或走一段再回头看。天气随时间变化。</p>',
    [['继续演练',resume,'primary'],['重新演练',()=>beginDrill('front')],['其他演练',drills],['返回开场',home]],resume);return
@@ -107,6 +125,7 @@ function pauseLesson(){
 function lessonDone(a,type){
  if(a.result||a.z>=a.end)return true;
  if(type==='alone'||type==='radio')return a.t>=35&&!a.afterTale;
+ if(type==='summer')return a.t>=68;
  if(type==='front')return a.t>=64;
  if(type==='sea')return a.sea.cleared;
  if(type==='base')return false;
@@ -125,6 +144,11 @@ function debrief(){
   show()
  }
  const type=lesson,base=type==='base',q=eventInfo[type];
+ if(type==='summer'){
+  finishDrill('夏日山脊　/　演练复盘',p.result?'行动中止':'阵雨过后',
+   '<p>经过 '+Math.floor(p.t)+' 秒，衣物干燥度 '+Math.round((1-p.wet)*100)+'%，最低气温 '+p.tempMin+'°C。</p><p>地面比雨云退得慢。鞋底的湿响还在时，快跑更容易失去平衡。</p>',
+   [['再走一次',summerIntro,'primary'],['其他演练',drills],['返回开场',home]],home);return
+ }
  if(type==='front'){
   finishDrill('天气演练　/　复盘',p.result?'演练中止':'山脊上的一分钟',
    `<p>最低气温 ${p.tempMin}°C　最大风速 ${p.windMax} m/s</p><p>云带移动时，风先变强，接着能见度降低。天空放晴后，地面的积雪和衣物的湿度依然会影响行走。</p><p class="notice">本演练压缩了时间，不能用来推算实际天气。</p>`,

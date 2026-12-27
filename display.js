@@ -114,6 +114,7 @@ const ridgeDisplay=(()=>{
    gl.uniform3fv(u.belt,params.subarray(18,21));gl.uniform3fv(u.water,params.subarray(21,24));
    gl.uniform4fv(u.groundState,params.subarray(24,28));
    gl.uniform4fv(u.cloudBank,params.subarray(28,32));
+   gl.uniform2f(u.soil,args[16]||0,args[17]||0);
    gl.uniform4f(u.climate,fog,cloud,night,snow);gl.uniform4f(u.sun,lamp,wind,time,args[15]||0);
    if(params[26])gl.uniform4fv(u.hoof,new Float32Array(buf,g.hoofMap(),12));
    if(params[25]){
@@ -160,6 +161,7 @@ const ridgeDisplay=(()=>{
   needsResize=false;probeAt=-1
  }
  function paintFrame(g,args,roll,canObserve){
+  g.soilState?.(args[16]||0,args[17]||0);
   g.roll(roll*Math.PI/180);
   const time=args[8],probe=canObserve&&(g!==seen||time>=probeAt||time<probeAt-.18);
   if(probe){seen=g;probeAt=time+.12}
@@ -196,6 +198,7 @@ const ridgeDisplay=(()=>{
      resume()
     },mode===i?'primary':'secondary']
    });
+   options.push(['脚步音量与试听',()=>ridgeSteps.settings(),'secondary']);
    if(typeof toggleImmersion==='function'){
     const lean=$('hud').classList.contains('minimal');
     options.push([lean?'恢复完整界面':'精简界面 · 只显示危急状态和操作',()=>{toggleImmersion();resume()},'secondary'])

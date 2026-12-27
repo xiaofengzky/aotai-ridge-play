@@ -149,7 +149,7 @@ class Mission {
    const q=this.target;
    if(Math.hypot(this.x+dx-q.x,this.z+dz-q.z)>=4.05)dx=dz=0;
   }
-  const before=this.g.ground(this.x,this.z);
+  const px=this.x,pz=this.z,before=this.g.ground(this.x,this.z);
   this.z=Math.min(267,Math.max(-9,this.z+dz));this.x=this.g.moveX(this.x+dx,this.z);
   if(Math.abs(this.x-this.g.trail(this.z))>this.edge+.31){
    this.timeOffTrail+=dt;
@@ -160,8 +160,9 @@ class Mission {
   }else this.timeOffTrail=0;
   this.furthest=Math.max(this.furthest,this.z);
   this.distance+=Math.hypot(dx,dz);this.speed=safe&&dt>0?Math.hypot(dx,dz)/dt:motion*speed;
-  this.phase+=this.speed*dt*4.25;
   let floor=this.g.ground(this.x,this.z);
+  const travelled=Math.hypot(this.x-px,this.z-pz);
+  if(typeof ridgeSteps!=='undefined')ridgeSteps.travel(this,motion>0?travelled:0,dt,(floor-before)/Math.max(.01,travelled));
   this.y+=(floor+1.64-(this.caution?.19:0)-this.y)*Math.min(1,dt*10);
   const slope=clamp((floor-before)/dt,1.5);
   const h=this.hard;
