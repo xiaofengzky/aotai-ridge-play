@@ -1,0 +1,73 @@
+.intro .row{display:grid;grid-template-columns:1.14fr 1fr 1fr;gap:10px}
+.intro .row button{padding-inline:4px;letter-spacing:.02em;min-width:0;gap:.42em}
+#points{position:relative}
+#points.hasPick:after{content:"";position:absolute;right:6px;top:5px;width:7px;height:7px;border-radius:50%;background:#ffab69;box-shadow:0 0 0 2px #2c221b}
+#panel:has(.pointPicker){width:min(730px,94vw)}
+#panel:has(.pointPicker) article{padding:24px 28px 20px}
+#panel:has(.pointPicker) #options{margin-top:14px}
+#panel:has(.pointPicker) #panelTitle{margin:4px 0 12px}
+.pointPicker{--line:#ffffff29;--soft:#b4c7cf;line-height:1.45}
+.pointSwitch,.pickDays,.pickGrid,.manualPoints{display:grid;gap:10px}
+.pointSwitch{grid-template-columns:repeat(2,1fr);gap:3px;padding:4px;background:#071218a6;border-radius:10px;margin-bottom:14px}
+.pointSwitch button,.pickDays button{height:40px;border-radius:7px;font-weight:550;color:#bdcbd3}
+.pointSwitch button[aria-pressed=true]{background:#345060;color:#fff;box-shadow:0 1px 6px #05151d6e}
+.pickDays{grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+.pickDays button{border:1px solid var(--line);font-size:15px}
+.pickDays button[aria-pressed=true]{border-color:#ffa65c;color:#ffd1ac;background:#92421b59}
+.pickGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pickGrid button,.slotLine,.resumePoint{width:100%;border:1px solid var(--line);border-radius:10px;overflow:hidden;text-align:left;justify-content:flex-start;background:#243d4b87;white-space:normal;gap:13px}
+.pickGrid button{min-height:94px;display:grid;grid-template-columns:41% 1fr;padding-right:9px}
+.regionThumb{display:block;align-self:stretch;background:#20343c url('regions.webp?v=9') no-repeat;background-size:400% 500%}
+.pickGrid .regionThumb{align-self:center;aspect-ratio:1.6;width:100%;border-radius:6px;margin-left:6px}
+.startScene{border-radius:9px;overflow:hidden;margin:3px 0 14px;aspect-ratio:3.2;display:grid;align-content:center}
+.startScene .regionThumb{width:100%;aspect-ratio:1.6}
+.pickGrid b,.slotLine b,.resumePoint b{display:block;line-height:1.45;font-size:16px;letter-spacing:.02em}
+.pointPicker small,.pointPicker p{color:var(--soft);font-size:14px;line-height:1.5;display:block}
+.pickGrid small{margin-bottom:4px;color:#ffcb9c}
+.pointPicker p{margin-top:13px}
+.resumePoint{margin-bottom:12px;padding:11px 16px;background:#17463f8a;border-color:#6ec9b78f;gap:14px}
+.resumePoint svg{width:21px;height:21px;color:#9af0d8}
+.resumePoint small{color:#c1dfdb;margin-top:3px}
+.slotLine{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:13px}
+.slotNo{font:500 21px/1.2 ui-monospace,monospace;color:#ffb77e}
+.slotLine small{margin-top:3px}
+.pinActions{display:flex;gap:7px}
+.pinActions button{min-height:40px;padding:0 14px;border-radius:7px;border:1px solid #ffffff5c;font-size:15px}
+.pinActions button:last-child{color:#ffc996;border-color:#e3995f9e}
+.pointPicker .saveNotice{color:#ffca98;margin:8px 0 12px}
+@media(hover:hover){
+ .pickGrid button:hover,.pinActions button:hover,.pickDays button:hover,.resumePoint:hover{border-color:#ffb77e;background-color:#304e5d}
+}
+@media(max-width:760px){
+ .intro .row{gap:7px}.intro .row button{font-size:15px;gap:.26em}.intro .row svg{width:17px;height:17px}
+}
+@media(max-width:420px){
+ .intro .row svg{display:none}.intro .row button{letter-spacing:0;font-size:14px}
+}
+@media(max-width:560px){
+ #panel:has(.pointPicker) article{padding:20px 14px 16px}
+ .pickGrid{gap:8px}
+ .pickGrid button{display:flex;flex-direction:column;gap:0;align-items:stretch;padding:0}
+ .pickGrid .regionThumb{width:100%;aspect-ratio:1.6;margin:0;border-radius:0}
+ .pickGrid button>span:last-child{padding:7px 8px 10px}
+ .pickGrid b,.slotLine b{font-size:15px}
+ .pickGrid small{font-size:13px;margin-bottom:1px}
+ .pickDays{gap:5px}.pickDays button{font-size:14px;height:37px}
+ .slotLine{grid-template-columns:24px 1fr;gap:7px 12px}.slotLine .pinActions{grid-column:2;justify-content:flex-start}
+ .pinActions:empty{display:none}.pinActions button{flex:1}.slotNo{font-size:18px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #panel:has(.pointPicker) article{padding:14px 19px}
+ #panel:has(.pointPicker) #type{display:none}
+ #panel:has(.pointPicker) #panelTitle{font-size:22px;margin:0 0 8px}
+ .pointSwitch{width:47%;position:absolute;top:9px;right:62px}
+ .pickDays{margin:10px 0 7px}.pointSwitch button,.pickDays button{height:34px;font-size:14px}
+ .pickGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .pickGrid button{min-height:68px;grid-template-columns:36% 1fr}
+ .pickGrid small{font-size:12px;margin-bottom:0}.pickGrid b{font-size:14px}.pickGrid .regionThumb{margin-left:5px}
+ .pointPicker p{margin-top:6px}.startScene{display:none}
+}
+@media(max-width:645px) and (orientation:landscape){.pickGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:350px){.intro .row{grid-template-columns:1.25fr 1fr 1fr;gap:4px}}
+@media(max-width:760px) and (orientation:portrait){.active #atlasHUD{top:max(101px,calc(85px + env(safe-area-inset-top)));margin-top:0}}
+@media(max-width:360px) and (orientation:portrait){.active #atlasHUD{padding-inline:9px}.active #atlasHUD svg{display:none}.active .task .label{gap:4px}.active .task .label span{padding-left:4px}}

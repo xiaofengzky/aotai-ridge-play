@@ -38,27 +38,32 @@ function modal(type,title,html,buttons,back,list=false){
 }
 $('close').onclick=()=>cancelAction?.();panel.addEventListener('cancel',e=>{e.preventDefault();cancelAction?.()});
 const homeBack=()=>{if(panel.open)panel.close();paused=false;screenName=''};
-const saves='qinling.long.v2.',stateKey=()=>saves+(hard?'cold':'wind');
+const saves='qinling.long.v2.',stateKey=(selected=false)=>saves+(hard?'cold':'wind')+(selected?'.pick':'');
 let book,seq=0,lastSave=0,canSave=true,loading=false,opened=false,fnPrefetch=null;
 const codex={2:['群山侧影','Wenmingxing','Mountain_Taibai_No.1.jpg','4.0'],11:['十月山崖','Danielinblue','TaibaiShanNFP.JPG','3.0'],12:['六月山谷','Wenmingxing','Mountain_Taibai_No.3.jpg','4.0'],14:['五月湖冰','Shedous','Taibai_Mountain-_Daye_Sea.jpg','4.0']};
 const pathFor=i=>'hills/'+two(i>=19?valleys[i-19].sky:i)+'.jpg';
 const picFor=i=>'ref/'+two(i)+'.webp';
 const isHard=()=>hard?'极寒':'严酷';
-const current=()=>Math.min(book.log.length,18);
-const persist=()=>{try{localStorage.setItem(stateKey(),JSON.stringify(book));canSave=true}catch{canSave=false}};
-function readBook(){
+const current=()=>Math.min(nextRegion(book),18);
+const persist=()=>{try{localStorage.setItem(stateKey(isPick(book)),JSON.stringify(book));canSave=true}catch{canSave=false}};
+function readBook(selected=false){
  try{
-  let v=JSON.parse(localStorage.getItem(stateKey()));
-  if(v&&Array.isArray(v.log)&&v.log.length<=19&&(!v.snap||v.snap.i===v.log.length))return v;
+  let v=JSON.parse(localStorage.getItem(stateKey(selected)));
+  if(validJourney(v)&&isPick(v)===selected)return v;
  }catch{canSave=false}
- return {log:[],snap:null,fails:0}
+ return selected?null:{log:[],snap:null,fails:0}
 }
 function save(){
  if(lesson)return;
  if(detour){if(active&&p&&!loading)saveReturn();return}
- if(!active||!p||p.result||loading||p.i!==book.log.length)return;
+ if(!active||!p||p.result||loading||p.i!==nextRegion(book))return;
  const {g,tell,info,sky,...raw}=p;
- book.snap=raw;lastSave=p.t;persist()
+ book.snap=raw;
+ if(!isPick(book)&&p.t===0){
+  book.gates??={};
+  if(!book.gates[p.i])book.gates[p.i]=copyState(raw)
+ }
+ lastSave=p.t;persist()
 }
 let stoneEntry=location.hash==='#shihai';
 const roleCaption=document.querySelector('.intro .role'),normalCaption=roleCaption.textContent;
@@ -74,6 +79,7 @@ window.addEventListener('hashchange',()=>{
 });
 function sync(){
  book=readBook();
+ $('points').classList.toggle('hasPick',!!readBook(true));
  $('repack').hidden=!(book.kit||book.snap||book.log.length);
  for(let b of document.querySelectorAll('[data-hard]'))b.setAttribute('aria-pressed',String((b.dataset.hard==='1')===hard));
  roleCaption.textContent=stoneEntry?'九层石海　·　独立演练　·　随机地形':normalCaption;
@@ -129,14 +135,14 @@ async function launch(i,restore=false){
   let [pic]=await Promise.all([imgLoad(pathFor(i)),getEngine()]);
   const snapshot=restore?(detour?detour.snap:book.snap):null;
   setSky(engine,pic);engine.layoutSeed(snapshot?.layoutId||freshRoll());engine.init(i);
-  if(!detour&&!lesson&&!book.run){book.run=book.log.at(-1)?.run||1+Math.floor(Math.random()*2147483646);persist()}
+  if(!detour&&!lesson&&!book.run)book.run=book.log.at(-1)?.run||freshRoll();
   if(!detour&&!lesson&&!book.kit){book.budget=1000;book.kit=packSet(1000);book.spent=price(book.kit)}
-  p=new Trek(engine,i,hard,detour?detour.prior:lesson?null:book.log[i-1],notify,detour?.training?packSet(1000):lesson?packSet(1400):book.kit,book.run);
+  p=new Trek(engine,i,hard,detour?detour.prior:lesson?null:book.log.at(-1)||book.carry,notify,detour?.training?packSet(1000):lesson?packSet(1400):book.kit,book.run);
   if(detour)startReturn(p,detour,restore);
-  if(!lesson&&restore&&book.snap&&book.snap.i===i){
+  if(!lesson&&!detour&&restore&&book.snap&&book.snap.i===i){
    const legacy=!book.snap.bag;Object.assign(p,book.snap);
    for(const k of ['stamina','steady','heat','batt','drink','full'])if(!Number.isFinite(p[k]))p[k]=80;
-   p.auto=false;p.speed=0;p.result='';p.read=-1;
+   p.auto=p.shuffleAuto=false;p.shuffleLatch=0;p.speed=0;p.result='';p.read=-1;
    if(legacy){
     p.decision=i!==0||p.decision;p.species=population[i];
     p.wildZ=i===0?40:i===4?91:i===3?118:104;
@@ -170,8 +176,8 @@ async function launch(i,restore=false){
   else if(lesson==='powder')notify('沿山脊走一段，稍后会停下让你回望。',4.1);
   else if(lesson==='base')notify('查看眼前的物资，再点右上角的帐篷。',6)
  }catch(err){
-  console.error(err);const again=lesson,route=detour;loading=false;curtain.hidden=true;home();
-  showModal('载入异常','未能载入山景','<p>请检查网络或换用支持 WebAssembly 的新版浏览器。之前的存档仍会保留。</p>',[['重新载入',()=>{detour=route;return again?beginDrill(again):launch(i,restore)},'primary'],['返回',home]],home)
+  console.error(err);const again=lesson,route=detour,retryBook=book;loading=false;curtain.hidden=true;home();
+  showModal('载入异常','未能载入山景','<p>请检查网络或换用支持 WebAssembly 的新版浏览器。之前的存档仍会保留。</p>',[['重新载入',()=>{book=retryBook;detour=route;return again?beginDrill(again):launch(i,restore)},'primary'],['返回',home]],home)
  }
 }
 $('repack').onclick=()=>stoneEntry?leaveEntry():reset(endModal);
@@ -181,6 +187,7 @@ function help(back=active?pause:endModal){
  <p><b>电脑</b>　WASD 移动，拖动鼠标环顾。方向键也能走动和转身。Shift 快跑，空格切换稳步，E 互动，Esc 暂停。</p>
  <p><b>手机</b>　左手摇杆，右手拖动环顾。横屏视野更宽。向上推过摇杆外圈一段距离可快跑。</p>
  <p><b>G 行进</b>　有路时可自动行进，摇杆或 WASD 随时接管。村口需阅读告示。打开背包或图鉴会暂停模拟。</p>
+ <p><b>等待时挪步</b>　避让险情时可以用摇杆或 WASD 小幅挪动，也能点「挪步」沿视线缓行。转头不减速。倒计时结束后自动挪步会停下，持续按住方向会逐渐恢复步速。挪步仍可能遇险。</p>
  <p><b>九层石海</b>　路迹消失后，拖动转向，点「直行」沿视线前进。低石可踩，大岩需绕。穿过两根高耸的岩柱就能离开。定位只提示大致方位，每次耗电 5%。持续兜圈、远离山梁或走回头路会迷失，风雪和山雾会加重风险。重试时岩块和险情会变化，读档保留原状。</p>
  <p><b>R 背包　F 外套　L 头灯　Q 定位</b><br>长途行走会持续消耗饱腹、水分和热量。出发前用模拟资金购买物资，途中无法购买。抓绒、帽子和防滑靴自动生效。炉火热饮在村内预制，禁止野外生火。</p>
  <p><b>M 下撤地图</b>　点左上角地图查看山程。主线下撤会带上原有背包和伤势，途中需要与队员汇合。下撤后可以回看结局或回到决定前。首页可单独试走三段，演练不改动存档。</p>
@@ -189,7 +196,7 @@ function help(back=active?pause:endModal){
  <p>靠近路边的物品可选择查看。收集散落的残页，在营地笔记中重读。现实中切勿使用来历不明的气罐。开场的险情演练可独立重试，不影响存档。</p>
  <p>拖动视角观察周围，入镜的动物与地标会自动记进图鉴。目录中的手记会随旅程展开。山径能见度、视角和停留时间都会影响记录。</p>
  <p>风险会随天气累积。停步可以恢复体力和平衡，但也会继续消耗水和热量。失温、饥渴、两次未处理的跌伤、滑坠或暴露过久都会中止旅程。</p>
- <p class="notice">每 5 秒在当前浏览器自动保存，两种难度进度分开。中断后可回到最近的检查点。图鉴在本机共享。</p>`,[['知道了',back,'primary']],back)
+ <p class="notice">每 5 秒自动保存。首页「存档选点」可从任一区域出发，暂停后可另存当前位置。两种难度各有主线、选点进度和 3 个手动存档位。图鉴在本机共享。</p>`,[['知道了',back,'primary']],back)
 }
 function picture(k){
  let [label,author,link,license]=codex[k];
@@ -213,8 +220,8 @@ function compare(i,back){
  showModal('山程手记　/　'+two(i+1)+'　·　第 '+dayAt(i)+' 日',ch[0],
  `<span class="day">${ch[1].split(' ').join('　·　')}</span>
  <img src="${pathFor(i)}" class="photo relief" alt="卫星高程绘制的远山全景"><div class="source">本段远景展开图 · Copernicus GLO-30 高程重绘</div>
- ${ch.slice(4,book.log.length>i?7:5+(progress>=161?2:progress>=76?1:0)).map(l=>{let [a,b]=l.split('|');return '<p><b>'+a+'</b><br>'+b+'</p>'}).join('')}
- ${book.log.length>i&&i>0&&(i!==4||finds.a1)?'<details class="reflection"><summary>回看风险　·　'+ch[7]+'</summary><p>'+ch[8]+'</p><p>'+ch[11]+'</p></details>':''}
+ ${ch.slice(4,visitedRegion(book,i)?7:5+(progress>=161?2:progress>=76?1:0)).map(l=>{let [a,b]=l.split('|');return '<p><b>'+a+'</b><br>'+b+'</p>'}).join('')}
+ ${visitedRegion(book,i)&&i>0&&(i!==4||finds.a1)?'<details class="reflection"><summary>回看风险　·　'+ch[7]+'</summary><p>'+ch[8]+'</p><p>'+ch[11]+'</p></details>':''}
  ${skyView(i)}
  ${picture(art)}<p>上图用于对照${({2:'山脊与侧坡的明暗关系',11:'林线与岩壁',12:'山谷植被',14:'冰斗湖岸形态'})[art]}，拍摄角度、季节和具体位置与模拟场景有差异。</p>`,[['返回图鉴',back,'primary'],['资料与说明',()=>about(()=>compare(i,back))]],back)
 }
@@ -257,31 +264,32 @@ function pause(){
  if(detour){returnPause();return}
  if(lesson){pauseLesson();return}
  save();
- showModal('模拟已暂停　/　'+isHard(),p.info[0],`
- <p>${p.clock}　·　全程 ${Math.floor(100*journeyRatio(p.i,p.best))}%</p><p>初始预算 ¥${book.budget}　·　剩余 ¥${book.budget-book.spent}</p>
+ showModal((isPick(book)?'选点行走':'主线行走')+'　/　'+isHard(),p.info[0],`
+ <p>${p.clock}　·　${isPick(book)?'本次':'全程'} ${Math.floor(100*runRatio(p.i,p.best))}%</p><p>初始预算 ¥${book.budget}　·　剩余 ¥${book.budget-book.spent}</p>
  <p class="notice">${canSave?'进度已保存到这个浏览器。':'浏览器不允许本地存档，请保持页面打开。'}</p>`,
- [['继续行进',resume,'primary'],['下撤地图',()=>openAtlas(undefined,pause)],['山野图鉴',()=>journal(pause)],['操作指南',()=>help(pause)],['实景与模拟',()=>about(pause)],['回到检查点',()=>restart(pause)],['重新备装',()=>reset(pause)],[canSave?'保存并退出':'返回开场',hold]],resume)
+ [['继续行进',resume,'primary'],['存档与选点',()=>checkpoints(pause,true)],['下撤地图',()=>openAtlas(undefined,pause)],['山野图鉴',()=>journal(pause)],['操作指南',()=>help(pause)],['实景与模拟',()=>about(pause)],['回到检查点',()=>restart(pause)],[isPick(book)?'重新选点':'重新备装',()=>isPick(book)?checkpoints(pause):reset(pause)],[canSave?'保存并退出':'返回开场',hold]],resume)
 }
 function restart(back){
- showModal('重新尝试','回到最近的检查点？','<p>将回到进入当前区域时的位置，同时恢复当时的背包和体力。</p>',[['确认返回',()=>{book.snap=null;persist();launch(current())},'primary'],['取消',back]],back)
+ showModal('重新尝试','回到最近的检查点？','<p>将回到进入当前区域时的位置，同时恢复当时的背包和体力。</p>',[['确认返回',()=>{book.snap=null;launch(current())},'primary'],['取消',back]],back)
 }
 function reset(back){
+ if(isPick(book)){checkpoints(back);return}
  showModal('新山程','重新备装，从塘口村出发？','<p>在商店确认出发后，当前难度的进度会被替换。图鉴记录和另一难度的进度会保留。</p>',[['进入商店',()=>choosePack(true,back),'primary'],['取消',back]],back)
 }
 function summary(){
  let log=book.log,total=key=>log.reduce((sum,q)=>sum+Number(q[key]||0),0);
  let animals=Array.from(new Set(log.filter(q=>q.observed).map(q=>names[q.observed])));
- showModal('全程复盘　/　'+isHard(),'南塬村的灯亮了',`
- <p>走完五个模拟日，从村口到最后一盏灯，走过 19 片不同的山野。游戏可以重来，现实中的天气和体力不会重置。</p>
+ showModal((isPick(book)?'选点复盘':'全程复盘')+'　/　'+isHard(),'南塬村的灯亮了',`
+ <p>${isPick(book)?'本次从'+chapters[book.start][0]+'出发，记录了 '+log.length+' 个区域，主线进度保留。':'走完五个模拟日，从村口到最后一盏灯，走过 19 片不同的山野。'}游戏可以重来，现实中的天气和体力不会重置。</p>
  <div class="stats"><span>行走用时 ${Math.round(total('used')/60)} 分钟</span><span>最大风速 ${Math.max(...log.map(q=>q.wind))} m/s</span><span>最低温度 ${Math.min(...log.map(q=>q.low))}°C</span><span>跌伤 ${total('bruises')} 次</span><span>物资花费 ¥${book.spent||0}</span><span>失败 ${book.fails} 次</span></div>
  <p>途中记录 ${log.reduce((n,r)=>n+(r.records?.length||0),0)} 条　累计损失生命 ${total('damage')}<br>扎营 ${log.at(-1).campN||0} 次　融雪 ${log.at(-1).melted||0} 份　残页 ${log.at(-1).journal?.length||0} / 5</p>
- <p class="fact">观察记录　${animals.join('、')||'暂无'}<br>惊扰动物　${total('scared')} 次</p><p class="notice">一次违规穿越也会让搜救者进入同一场风雪。请遵守禁令，让山野留给它的原住民。</p>`,[['返回开场',home,'primary'],['山野图鉴',()=>journal(summary)],['重新开始',()=>reset(summary)]],home)
+ <p class="fact">观察记录　${animals.join('、')||'暂无'}<br>惊扰动物　${total('scared')} 次</p><p class="notice">一次违规穿越也会让搜救者进入同一场风雪。请遵守禁令，让山野留给它的原住民。</p>`,[['返回开场',home,'primary'],['山野图鉴',()=>journal(summary)],[isPick(book)?'重新选点':'重新开始',()=>reset(summary)]],home)
 }
 function failure(){
  const codes={injury:['生命耗尽','最后一次受伤源于'+p.lastHit+'。受伤会累积，背包中的应急包能恢复部分生命。'],dry:['水分耗尽','缺水使队伍无法继续。饮水和热饮都能恢复水分。'],hunger:['饥饿难行','没有足够能量维持体力，队伍中止行动。留意背包中的口粮。'],ban:['村口劝返','你把过去的游记当成通行许可。村口的告示已经写得很清楚，禁止擅自穿越鳌太线。'],hurt:['跌伤后无法继续','两次失去平衡，队伍不得不停下。留意阵风、体力和湿滑地面一起造成的影响。'],lost:['与队伍失散','你离开了模拟搜索范围。雾里看不到来处，队伍不得不回头找你。'],fall:['从山坡滑坠','强风或偏离重心的步伐让你滑出了稳定地面。队伍里又多了一名需要帮助的人。'],cold:['严重失温','手指已经难以操作装备。风、湿衣和暴露时间共同加重了热量流失。'],time:['暴露时间过长','队伍错过接应。留在页面时，风雪不会停止，长时间离开请先暂停。']};
  if(inSea(p))codes.lost=['迷失在石海','反复经过相似的乱石，来时的山梁已经认不出来了。下次可以在偏离时停步，回看脚印，再判断方向。'];
  const [title,desc]=codes[p.result];book.fails++;book.snap=null;persist();
- showModal('行动中止　/　'+p.info[0],title,`<p>${desc}</p><p class="fact">${p.node[0]}　${p.weather}　${p.air}°C<br>干燥 ${Math.round((1-p.wet)*100)}　体力 ${Math.round(p.stamina)}　跌伤 ${p.hurt} 次</p><p class="notice">现实没有重试。请遵守禁穿规定。</p>`,[['从检查点重试',()=>launch(p.i),'primary'],['重新备装',()=>reset(home)],['返回开场',home],['实景与模拟',()=>about(home)]],home)
+ showModal('行动中止　/　'+p.info[0],title,`<p>${desc}</p><p class="fact">${p.node[0]}　${p.weather}　${p.air}°C<br>干燥 ${Math.round((1-p.wet)*100)}　体力 ${Math.round(p.stamina)}　跌伤 ${p.hurt} 次</p><p class="notice">现实没有重试。请遵守禁穿规定。</p>`,[['从检查点重试',()=>launch(p.i),'primary'],['存档与选点',()=>checkpoints(home,true)],...(!isPick(book)?[['重新备装',()=>reset(home)]]:[]),['返回开场',home],['实景与模拟',()=>about(home)]],home)
 }
 function interact(){
  if(!active||paused||!p)return;
@@ -300,6 +308,7 @@ function interact(){
  if(Math.random()<.5)opts.reverse();
  showModal('现场判断　·　模拟已暂停',title,'<p>'+q+'</p>',opts,resume,true)
 }
+$('points').onclick=()=>checkpoints();
 $('bookBtn').onclick=()=>journal();$('log').onclick=()=>{save();journal(resume)};
 document.querySelector('.about').onclick=()=>about();document.querySelector('.help').onclick=()=>help();$('pauseBtn').onclick=pause;
 window.addEventListener('pagehide',save);
@@ -344,7 +353,7 @@ function joy(e){
  let b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width*.5,y=e.clientY-b.top-b.height*.5;
  let r=Math.max(.01,Math.hypot(x,y)),m=b.width*.368,q=Math.min(1,m/r);
  pad.firstElementChild.style.transform='translate('+(x*q)+'px,'+(y*q)+'px)';
- sprint=y<-b.height*.8;
+ sprint=y<-b.height*.8&&!p.canShuffle&&!p.shuffleLatch;
  pad.classList.toggle('fast',sprint&&!p.caution);
  joystick=r<m*.14?[0,0]:[x*q/m,-y*q/m];
 }
@@ -438,14 +447,14 @@ function nature(){
 }
 function updateHud(){
  $('vital').classList.toggle('snowLit',p.snow>.18||p.out>.12||p.eyes>.04);
- const ratio=detour?p.best/p.end:journeyRatio(p.i,p.best);
- set('sector',detour?'下撤 '+Math.floor(100*ratio)+'%':lesson?'演练':Math.floor(100*ratio)+'%');set('watch',p.clock);
+ const ratio=detour?p.best/p.end:runRatio(p.i,p.best);
+ set('sector',detour?'下撤 '+Math.floor(100*ratio)+'%':lesson?'演练':(isPick(book)?'选点 ':'')+Math.floor(100*ratio)+'%');set('watch',p.clock);
  set('mission',detour?p.node[0]:p.info[0]);set('air',p.air+'°C');set('gust',Math.round(p.wind)+' m/s');set('batt',Math.ceil(p.batt)+'%');
  $('batt').style.color=p.batt<18?'#ff9d72':'';
  $('bar').firstElementChild.style.transform='scaleX('+ratio+')';
- const field=inSea(p);
- set('hint',p.weather+(field?(p.auto?' · 直行中':' · 自主寻路'):p.auto?'　·　自动行进中':''));
- $('go').title=field?'直行或停步':'自动行进或停步';
+ const field=inSea(p),cruise=p.auto||!!p.shuffleAuto;
+ set('hint',p.weather+(p.canShuffle?' · 可缓慢挪步':p.shuffleLatch?' · 正在恢复步速':(field?(p.auto?' · 直行中':' · 自主寻路'):p.auto?'　·　自动行进中':'')));
+ $('go').title=p.canShuffle?'缓慢挪步或停步':field?'直行或停步':'自动行进或停步';
  for(let id of ['health','heat','steady','stamina','dry','full','drink']){
   let e=$(id==='health'?'healthStrip':id==='full'?'fullness':id),val=limit(Math.ceil(id==='dry'?(1-p.wet)*100:p[id]),100);
   if(e.querySelector('b').textContent===String(val))continue;
@@ -456,11 +465,11 @@ function updateHud(){
 
  $('dispatch').hidden=msgUntil<=p.t||p.canAct;
  $('threat').hidden=!p.alert||p.canAct;set('threat',p.alert||'');
- for(let [el,on] of [['go',p.auto],['shell',p.shell],['lamp',p.lamp],['brace',p.caution],['scan',p.scan>0]]){
+ for(let [el,on] of [['go',cruise],['shell',p.shell],['lamp',p.lamp],['brace',p.caution],['scan',p.scan>0]]){
   if($(el).classList.contains('on')===on&&$(el).hasAttribute('aria-pressed'))continue;
   $(el).classList.toggle('on',on);$(el).setAttribute('aria-pressed',String(on));
  }
- icon('go',p.auto?'pause':'play');hudText('go',p.auto?'停步':field?'直行':'行进');
+ icon('go',cruise?'pause':'play');hudText('go',cruise?'停步':p.canShuffle?'挪步':field?'直行':'行进');
  hudText('shell',!p.bag.shell?'无外套':p.shell?'已穿戴':'穿外套');$('shell').disabled=!p.bag.shell;
  hudText('scan',p.scan>0?'定位 '+Math.ceil(p.scan):'定位');
  liveStatus();

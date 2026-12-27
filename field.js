@@ -73,12 +73,12 @@ function fieldGuide(back=active?pause:endModal,tab=0){
   if(!found)return `<div class="unseen"><span>◇</span><small>未发现　${two(i+1)}</small></div>`;
   return `<button class="seen" data-id="${i}">${found.snap?'<img alt="" src="'+found.snap+'">':''}<span>${title}<small>${found.place} · ${found.clock}</small></span></button>`
  }).join('');
- let log=book.log,done=log.length;
- let visited=chapters.map((c,i)=>i<=done?`<button data-ch="${i}" class="${i===done?'current':''}"><b>${two(i+1)}</b><strong>${c[0]}</strong><small>${i===done?'当前位置':'第 '+dayAt(i)+' 日'}</small></button>`:'').join('');
+ let done=nextRegion(book);
+ let visited=chapters.map((c,i)=>i>=(book.start??0)&&i<=done?`<button data-ch="${i}" class="${i===done?'current':''}"><b>${two(i+1)}</b><strong>${c[0]}</strong><small>${i===done?'当前位置':'第 '+dayAt(i)+' 日'}</small></button>`:'').join('');
  const items=[['动物',num,stories.length],['地标',Object.keys(finds).filter(k=>k[0]==='s').length,sights.length],['手记',Math.min(19,done+1),19]];
  let actions=[['返回',back,'primary']];
  if(active||book.snap||done)actions.push(['营地笔记',()=>notebook(repeat,'返回图鉴')]);
- if(!active&&(book.snap||book.kit||done))actions.push(['重新备装',()=>reset(repeat)]);
+ if(!active&&(book.snap||book.kit||done))actions.push([isPick(book)?'重新选点':'重新备装',()=>reset(repeat)]);
  if(!active&&done===19&&back!==summary)actions.push(['回顾旅程',summary]);
  showModal('云上秦岭　/　随身记录','山野图鉴',`
  <div class="indexTabs">${items.map(([n,k,t],i)=>`<button data-tab="${i}" aria-pressed="${tab===i}">${n}<small>${k} / ${t}</small></button>`).join('')}</div>

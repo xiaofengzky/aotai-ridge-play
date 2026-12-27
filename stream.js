@@ -28,7 +28,7 @@ function warm(){
 function forward(){
  const old=p, i=p.i+1;
  if(i===19){
-  book.log[old.i]=old.stats;book.snap=null;old.result='done';persist();active=false;summary();return
+  book.log.push(old.stats);book.snap=null;old.result='done';persist();active=false;summary();return
  }
  const q=staging;
  const relHeight=p.y-engine.ground(p.x,p.z);
@@ -44,7 +44,7 @@ function forward(){
    }
  }
  const prior=old.stats;
- book.log[old.i]=prior;
+ book.log.push(prior);
  p=new Trek(engine,i,hard,prior,notify,book.kit,book.run);
  p.auto=old.auto;p.x=old.x;p.yaw=old.yaw;p.pitch=old.pitch;p.y=engine.ground(p.x,0)+relHeight;
  p.lookAt=old.lookAt-old.t;p.speed=old.speed;p.scan=old.scan;p.hurt=old.hurt;

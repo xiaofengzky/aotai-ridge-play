@@ -285,5 +285,8 @@ function riskMotion(a,dt,motion,fast){
   e.impact=true;a.wet=limit(a.wet+(a.shell?.24:.56));a.heat-=9;a.auto=false;hit(a,17,'被水冲倒')
  }
  if(e.type==='strap'&&!e.responded){a.stamina=Math.max(0,a.stamina-dt*1.65);a.steady=Math.max(0,a.steady-dt*4.5)}
- if(a.out>.63){a.steady=Math.max(0,a.steady-dt*13);a.heat-=dt*.34}
+ if(a.out>.63){
+  const effort=a.canShuffle?.47:1;
+  a.steady=Math.max(0,a.steady-dt*13*effort);a.heat-=dt*.34*effort
+ }
 }

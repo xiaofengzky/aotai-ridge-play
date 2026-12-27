@@ -27,9 +27,9 @@ class Mission {
   const target=this.target;
   this.d=Math.hypot(target.x-this.x,target.z-this.z);
   this.near=this.d<(this.stage===1?4.8:4.05);
-  this.mission=['寻找橙色背包','寻找刃脊上的木架','寻找失联者','向指挥部报告','为伤员遮风保暖','原地等待增援'][this.stage];
+  this.mission=['寻找橙色背包','寻找刃脊上的木架','寻找失联者','向指挥部报告','为伤员遮风保暖','等候增援'][this.stage];
   this.hint=['搜寻草甸上的遗留物','寻找系红布的三脚架，注意阵风','搜寻湖岸石块旁的红衣人影','报告伤情和位置，申请医疗支援','留在伤员身边，使用救援装备','不要离开伤员'][this.stage];
-  if(this.stage===5)this.hint=this.needsCheck?'收到电台呼叫，请回应':this.wait>0?'模拟等待 '+Math.ceil(this.wait)+' 秒，保持保暖':'增援已到附近，发出信号';
+  if(this.stage===5)this.hint=this.needsCheck?'收到电台呼叫，请回应':this.wait>0?'等待 '+Math.ceil(this.wait)+' 秒 · 可缓慢挪步':'增援已到附近，发出信号';
   else if(this.stage<3&&this.scanned<=0&&!this.near&&this.batt>=7&&this.cool<=0)this.hint+=' · 可定位';
   if(!this.near&&this.stage>=3)this.hint='你离伤员太远了，回到他身边';
   if(this.near&&this.stage<3)this.hint='已接近目标，请互动';
@@ -124,6 +124,7 @@ class Mission {
   this.injuryCd=Math.max(0,this.injuryCd-dt);
   let motion=Math.min(1,Math.hypot(forward,side)),fast=run&&!this.caution&&!this.spent&&motion>.2;
   let safe=this.stage===5&&this.near;
+  if(safe)fast=false;
   let speed=(fast?3.66:this.caution?1.28:2.16)*(this.stones?.84:1)*(this.z>123&&this.z<148?.86:1)*(this.spent?.4:1)*(this.hurt?.74:1)*(this.heat<26?.8:1);
   let loss=this.knifeslip=0;
   if(this.stones&&fast)loss+=24;
@@ -134,6 +135,7 @@ class Mission {
   if(this.dark>.63&&!this.lamp&&this.stones)loss+=5;
   this.steady=clamp(this.steady+dt*((motion<.1?22:this.caution?12:6)-loss*motion));
   let drift=(this.knife?.86:.43)*this.bias*this.gust*(this.hard?1.36:1)*(this.caution?.19:1)*(motion>.1?1.2:safe?0:.08);
+  if(safe){speed=.14;drift=0}
   if(this.steady<1){
    this.steady=43;this.hurt++;this.injuryCd=3;this.heat-=5;this.stamina=clamp(this.stamina-23);
    this.feedback(this.clock+'　'+this.zone+'失去平衡，跌伤后行走更慢。');
@@ -143,6 +145,10 @@ class Mission {
   if(this.injuryCd>1.9)speed=0;
   let dz=(Math.cos(this.yaw)*forward-Math.sin(this.yaw)*side)*speed*dt;
   let dx=((Math.sin(this.yaw)*forward+Math.cos(this.yaw)*side)*speed+drift)*dt;
+  if(safe){
+   const q=this.target;
+   if(Math.hypot(this.x+dx-q.x,this.z+dz-q.z)>=4.05)dx=dz=0;
+  }
   const before=this.g.ground(this.x,this.z);
   this.z=Math.min(267,Math.max(-9,this.z+dz));this.x=this.g.moveX(this.x+dx,this.z);
   if(Math.abs(this.x-this.g.trail(this.z))>this.edge+.31){
@@ -153,7 +159,7 @@ class Mission {
    }
   }else this.timeOffTrail=0;
   this.furthest=Math.max(this.furthest,this.z);
-  this.distance+=Math.hypot(dx,dz);this.speed=motion*speed;
+  this.distance+=Math.hypot(dx,dz);this.speed=safe&&dt>0?Math.hypot(dx,dz)/dt:motion*speed;
   this.phase+=this.speed*dt*4.25;
   let floor=this.g.ground(this.x,this.z);
   this.y+=(floor+1.64-(this.caution?.19:0)-this.y)*Math.min(1,dt*10);

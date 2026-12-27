@@ -29,7 +29,7 @@ function startReturn(a,run,restore){
  a.high=run.id===2;a.knife=false;a.rock=run.id===2;a.cache=null;a.species=0;
  a.plan=rollEvents([...r.danger,...[['gust','strap'],['rain','gust'],['freeze','mist']][run.id]],randSource(a.eventSeed),a.hard);
  a.auto=true;a.team=false;a.teamChoice='';a.caution=!!run.prior?.caution;
- if(restore&&run.snap){Object.assign(a,run.snap);a.auto=false;a.speed=0}
+ if(restore&&run.snap){Object.assign(a,run.snap);a.auto=a.shuffleAuto=false;a.shuffleLatch=0;a.speed=0}
  a.climate();
 }
 function chooseReturn(id,training){
@@ -49,7 +49,7 @@ function saveReturn(){
 function continueReturn(){
  detour=book.exit;
  if(detour.outcome){endReturn(detour.outcome);return}
- launch(detour.id+19,true)
+ return launch(detour.id+19,true)
 }
 function rewindReturn(){
  const at=current();
@@ -103,7 +103,7 @@ function returnPause(){
  const d=detour,r=valleys[d.id];
  const actions=[['继续下撤',resume,'primary'],['查看地图',()=>openAtlas(d.id,returnPause)]];
  if(d.training)actions.push(['重新演练',()=>launch(19+d.id)],['退出演练',home]);
- else actions.push(['保存并退出',hold],['回到下撤前',()=>showModal('回溯模拟','回到下撤前？','<p>本次下撤的进度会清除，背包与身体状态将复原。</p>',[['确认回溯',rewindReturn,'primary'],['继续下撤',resume]],returnPause)]);
+ else actions.push(['存档与选点',()=>checkpoints(returnPause,true)],['保存并退出',hold],['回到下撤前',()=>showModal('回溯模拟','回到下撤前？','<p>本次下撤的进度会清除，背包与身体状态将复原。</p>',[['确认回溯',rewindReturn,'primary'],['继续下撤',resume]],returnPause)]);
  showModal(d.training?'独立演练　/　不写入山程':'下撤中　/　已暂停',r.title,
  `<p>${p.clock}　·　${p.node[0]}　·　${Math.floor(100*p.best/p.end)}%</p><p>沿模拟地形行进，途中与队员汇合，目标是橙色接应帐篷。</p>`,actions,resume)
 }

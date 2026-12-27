@@ -38,6 +38,7 @@ class Trek{
  get clock(){if(this.i>=19)return retClock(this);const m=Math.floor((dayTime[this.i]+(this.best/this.end)*((dayTime[this.i+1]||17.8)>dayTime[this.i]?((dayTime[this.i+1]||17.8)-dayTime[this.i]):3.2))*60+this.late/3+this.minuteShift);
   return '第'+this.day+'日 '+two(Math.floor(m/60))+':'+two(m%60)}
  get canAct(){return !this.decision&&this.z>=this.gate-.3}
+ get canShuffle(){return this.hold>0&&this.fix<=0&&this.retreat<=0}
  get safeToWait(){return this.species&&this.wildTime>=0&&!this.passed}
  aim(d){return Math.atan2(this.g.trail(this.z+d)-this.x,d)}
  slope(){
@@ -74,7 +75,12 @@ class Trek{
   if(this.result)return;
   if(key==='go'){
    this.trackView=false;
-   if(this.out>.64||this.hold>.05||this.fix>0||this.retreat>0){this.tell('暂时无法自动行走');return}
+   if(this.canShuffle){
+    this.shuffleAuto=!this.shuffleAuto;this.auto=false;
+    this.tell(this.shuffleAuto?'沿视线缓慢挪步，再点一次停下':'已停步，仍可环顾');return
+   }
+   this.shuffleLatch=0;
+   if(this.out>.64||this.fix>0||this.retreat>0){this.tell('暂时无法自动行走');return}
    if(this.canAct){this.tell('请先阅读村口告示');return}
 
    this.auto=!this.auto;
@@ -105,7 +111,19 @@ class Trek{
   this.t+=dt;this.elapsed+=dt;this.injuryCd=Math.max(0,this.injuryCd-dt);this.scan=Math.max(0,this.scan-dt);this.climate();
   wildlifeStep(this,dt);weatherStep(this,dt);
   if(this.result)return;
-  if(this.hold>0||this.fix>0){fr=side=0;this.auto=false}
+  // Never steer the camera during a wait. Ease held input back to
+  // walking pace when the countdown ends, without a sudden lunge.
+  const manual=Math.hypot(fr,side)>.01;
+  if(!this.canShuffle||manual)this.shuffleAuto=false;
+  if(!manual||this.auto||this.retreat>0||this.fix>0)this.shuffleLatch=0;
+  if(this.canShuffle){
+   this.auto=false;
+   this.shuffleLatch=manual?1.4:0;
+   if(this.shuffleAuto){fr=1;side=0}
+  }else this.shuffleLatch=Math.max(0,(this.shuffleLatch||0)-dt);
+  const shuffling=this.canShuffle||this.shuffleLatch>0;
+  if(shuffling)run=false;
+  if(this.fix>0){fr=side=0;this.auto=false}
   if(this.retreat>0){this.retreat=Math.max(0,this.retreat-dt);fr=-1;side=0;this.auto=false;run=false}
   if(this.sea?.cleared&&this.z<210){
    this.sea.cleared=false;
@@ -126,13 +144,17 @@ class Trek{
   if(this.auto){
    if(!field&&!looking&&this.t-this.lookAt>1.5)this.yaw+=desire*dt*2.6;
    fr=1;side=0;run=false;
-  }else if(!field&&!looking&&fr>.12&&Math.abs(side)<.34&&this.t-this.lookAt>.84&&Math.abs(desire)<.91)this.yaw+=desire*dt*(this.hard?1.15:1.86);
-  if(!resting&&!looking&&this.t-this.lookAt>2)this.pitch=mix(this.pitch,this.slope(),dt*1.45);
+  }else if(!shuffling&&!field&&!looking&&fr>.12&&Math.abs(side)<.34&&this.t-this.lookAt>.84&&Math.abs(desire)<.91)this.yaw+=desire*dt*(this.hard?1.15:1.86);
+  if(!shuffling&&!resting&&!looking&&this.t-this.lookAt>2)this.pitch=mix(this.pitch,this.slope(),dt*1.45);
   let dir=field?this.yaw:this.retreat>0?Math.atan2(this.x-this.g.trail(this.z-3),3):this.auto?this.aim(2.75):this.yaw;
   let motion=limit(Math.hypot(fr,side)),fast=run&&!this.caution&&motion>.15&&this.stamina>7;
   let speed=(fast?3.35:this.caution?1.34:2.2)*(this.rock?.84:1)*(this.spent?.41:1)*(this.heat<24?.79:1)*(this.hurt?.76:1);
   speed*=1-this.powderLoad*(this.bag.boots?.052:.109);
   if(this.eyes>.1)speed*=1-this.eyes*.46;
+  if(shuffling){
+   const recover=this.canShuffle?0:limit(1-this.shuffleLatch);
+   speed=mix(Math.min(.14,speed*.075),speed,recover*recover*(3-2*recover))
+  }
   if(this.retreat>0)speed=3.64;
   if(this.injuryCd>1.96&&this.retreat<=0)speed=0;
   riskMotion(this,dt,motion,fast);
@@ -140,6 +162,7 @@ class Trek{
   let gust=this.gust*limit((this.wind-5)/12);
   let drift=gust*this.bias*(this.knife?1.55:.68)*(this.caution?.16:1)*(this.hard?1.27:1)*motion;
   drift+=(this.swipe*2.78+this.out*Math.sin(this.t*2)*2.05)*motion*(this.caution?.25:1);
+  if(shuffling)drift=0;
   let dz=speed*(fr*Math.cos(dir)-side*Math.sin(dir)),dx=speed*(fr*Math.sin(dir)+side*Math.cos(dir))+drift;
   const px=this.x,pz=this.z,before=this.g.ground(px,pz);
   if(field){
@@ -166,17 +189,18 @@ class Trek{
   strain+=this.powderLoad*(fast?5.2:1.5);
   if(this.bag.boots)strain*=.74;
   if(this.drink<18)strain+=3;if(this.full<12)strain+=2;
-  this.steady=limit(this.steady+dt*(resting?19:this.caution?9-strain*.26*h:6-strain*motion*h),100);
+  this.steady=limit(this.steady+dt*(resting?19:shuffling?6-strain*.11*h:this.caution?9-strain*.26*h:6-strain*motion*h),100);
   if(this.steady<=0){
    this.injuryCd=3;this.steady=49;this.heat-=6;this.stamina=limit(this.stamina-15,100);this.hurt++;this.bruises++;this.auto=false;hit(this,23,'滑倒受伤');if(this.result)return;
    if(this.hurt>1){this.finish('hurt');return}
   }
   let climb=limit((alt-before)/dt,1.5);
   let drain=(fast?6.7:this.caution?.33:.47)+(this.high?.15:0)+climb*.35+this.wind*.006+(this.shell?.06:0)+this.powderLoad*(this.bag.boots?.022:.072);
-  this.full=limit(this.full-dt*(.043+motion*.047+(fast?.046:0))*(this.hard?1.08:1),100);
-  this.drink=limit(this.drink-dt*(.048+motion*.058+(fast?.08:0)+Math.max(this.air,0)*.0016)*(this.hard?1.08:1),100);
+  const effort=this.canShuffle?motion*.15:motion;
+  this.full=limit(this.full-dt*(.043+effort*.047+(fast?.046:0))*(this.hard?1.08:1),100);
+  this.drink=limit(this.drink-dt*(.048+effort*.058+(fast?.08:0)+Math.max(this.air,0)*.0016)*(this.hard?1.08:1),100);
   if(this.drink<=0||this.full<=0){this.finish(this.drink<=0?'dry':'hunger');return}
-  this.stamina=limit(this.stamina+dt*(resting?this.drink<23||this.full<20?2.7:6.5:-drain*motion*h*(this.full<20?1.46:1)),100);
+  this.stamina=limit(this.stamina+dt*(resting?this.drink<23||this.full<20?2.7:6.5:this.canShuffle?1.1:-drain*motion*h*(this.full<20?1.46:1)),100);
   if(this.stamina<=.1&&!this.spent){this.auto=false;this.spent=true;this.tell('体力耗尽。停步或使用补给。')}
   if(this.stamina>=23)this.spent=false;
   this.wet=limit(this.wet+dt*((this.rain+.21*this.flakes)*(this.shell?.00065:.013)+(fast?.007:0)-(this.storm<.21?.003:.00045)));
@@ -280,7 +304,7 @@ function crossField(a,dx,dz){
  const clear=(x,z)=>saddle(x,z)&&!g.blocked(x,z);
  if(!clear(x,z)||z===18&&dz<0){
   s.bump=a.t+1.6;
-  if(a.auto){a.auto=false;return}
+  if(a.auto||a.shuffleAuto){a.auto=false;a.shuffleAuto=false;return}
   if(Math.abs(dx)>.0001&&clear(x,a.z))z=a.z;
   else if(clear(a.x,z))x=a.x;
   else return
@@ -291,7 +315,7 @@ function crossField(a,dx,dz){
  const closer=Math.abs(a.x-g.crest(a.z))-across;
  a.x=x;a.z=z;s.walk+=step;
  if(z>=210){
-  s.cleared=true;a.scan=0;a.yaw=a.aim(6);
+  s.cleared=true;a.scan=0;if(!a.canShuffle&&!a.shuffleLatch)a.yaw=a.aim(6);
   a.tell('穿过双岩，脚下重新出现了路迹。',4);return
  }
  // Evidence of a wrong turn accumulates per distance actually walked, never
@@ -306,7 +330,7 @@ function crossField(a,dx,dz){
  const rate=risk&&!recover?(.038+.026*obscured+(across>14?.035:0)+(behind>16?.016:0))*(a.hard?1.2:1):recover?-.084:-.009;
  const old=s.doubt;
  s.doubt=limit(old+step*rate);
- if(old<.32&&s.doubt>=.32){s.turns++;a.auto=false}
+ if(old<.32&&s.doubt>=.32){s.turns++;a.auto=false;a.shuffleAuto=false}
  if(old>=.15&&s.doubt<.15)a.tell('附近的岩脊又能认出来了。',2.7);
  if(s.doubt>=1)a.finish('lost')
 }

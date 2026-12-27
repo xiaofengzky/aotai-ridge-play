@@ -346,7 +346,7 @@ function loop(now){
   const d=dt/ticks;
   p.yaw+=turn*d*1.55;
   if(turn)lookTime=p.t;
-  if(!look&&dy>.35&&Math.abs(dx)<.26&&p.t-lookTime>1.1){
+  if(!(p.stage===5&&p.near)&&!look&&dy>.35&&Math.abs(dx)<.26&&p.t-lookTime>1.1){
    const bias=short(Math.atan2(engine.trail(p.z+2.7)-p.x,2.7)-p.yaw);
    if(Math.abs(bias)<.63)p.yaw+=bias*d*(coarse()?(hard&&p.z>47?.48:1.35):(hard?.27:.82));
   }

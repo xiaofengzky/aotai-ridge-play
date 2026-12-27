@@ -7,7 +7,7 @@ function drills(){
  const cards=Object.entries(eventInfo).filter(([k])=>k!=='powder').sort(([a],[b])=>{
   const first=['charge','flood','gust'];return (first.includes(a)?first.indexOf(a):3)-(first.includes(b)?first.indexOf(b):3)
  }).map(([key,[name,,i]])=>`<button data-test="${key}"><strong>${name}</strong><small>${chapters[i][0]}</small></button>`).join('');
- showModal('V8　/　独立演练不影响山程存档','险情演练',`
+ showModal('V9　/　独立演练不影响山程存档','险情演练',`
  <button class="baseDrill seaWalk" data-test="sea"><svg><use href="#atlas"/></svg><span><strong>石海寻路</strong><small>岩块和险情每局变化，自己找路穿过双岩</small></span></button>
  <div class="seasonPair"><button class="baseDrill snowWalk" data-test="powder">${glyph('feet')} <span><strong>雪地留痕</strong><small>回望脚印，看新雪掩埋来路</small></span></button>
  <button class="baseDrill" data-test="base">${glyph('tent')} <span><strong>雪地营地</strong><small>捡气罐、化雪、烘衣、听电台</small></span></button></div>
@@ -115,7 +115,7 @@ function liveStatus(){
   alert.classList.toggle('hurt',p.impact>0);
   alert.querySelector('strong').textContent=text;
   const progress=disoriented?p.sea.doubt:p.bull?.phase==='warn'?1-p.bull.t/2.25:e?.duration?1-e.t/e.duration:p.blind?p.blind/32:0;
-  alert.querySelector('span').textContent=p.hold>.1?'原地等待 '+Math.ceil(p.hold)+' 秒':p.retreat>0?'后撤中':'';
+  alert.querySelector('span').textContent=p.retreat>0?'后撤中':p.canShuffle?(inSea(p)&&p.sea.bump>p.t&&p.speed<.01?'巨岩挡路':p.speed>.01?'挪步中':'可挪步')+' · '+Math.ceil(p.hold)+' 秒':'';
   alert.querySelector('i').style.transform='scaleX('+clamp(progress)+')';
   $('dispatch').hidden=$('threat').hidden=true
  }

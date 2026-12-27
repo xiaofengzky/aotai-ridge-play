@@ -44,7 +44,7 @@ const symbols={
  bowl:'M3 11h18c0 5-4 8-9 8s-9-3-9-8zM8 21h8M11 8q2-2 0-5M16 7l4-5M6 8Q8 5 6 3'
 };
 const glyph=id=>`<svg viewBox="0 0 24 24" aria-hidden="true">${symbols[id]?'<path d="'+symbols[id]+'"/>':'<use href="#'+id+'"/>'}</svg>`;
-function choosePack(fresh=false,back=endModal){
+function choosePack(fresh=false,back=endModal,start=null){
  let budget=1000,bag={},group=0;
  const list='shell fleece glasses boots hat liner food water hot gas patch cell aid'.split(' '),budgetList=[800,1000,1400];
  const groups=['全部','装备','饮食','补给'];
@@ -97,15 +97,16 @@ function choosePack(fresh=false,back=endModal){
   if(!bag.water&&!bag.hot)lacking.push('饮水');
   if(!bag.fleece&&!bag.shell&&!bag.hat)lacking.push('保暖衣物');
   const commit=()=>{
-   book={snap:null,log:[],fails:0,run:1+Math.floor(Math.random()*2147483646),budget,kit:{...bag},spent:price(bag)};
-   persist();launch(0);
+   const next={snap:null,log:[],fails:0,run:freshRoll(),budget,kit:{...bag},spent:price(bag)};
+   if(start!==null)next.start=start;
+   return continueBook(next);
   };
   if(lacking.length){
    showModal('确认出发','背包里还缺东西',`<p>你没带${lacking.join('、')}。这会大幅增加途中失败的可能。出发后不再开放商店。</p>`,[['回去选购',open,'primary'],['仍然出发',commit]],open);
-  }else commit()
+  }else return commit()
  }
  function open(){
-  showModal('塘口村　/　模拟商店','出发前，装好背包','',[['确认出发',depart,'primary'],['返回',back]],back);
+  showModal((start===null?'塘口村':'选点 · '+chapters[start][0])+'　/　模拟商店','出发前，装好背包','',[['确认出发',depart,'primary'],['返回',back]],back);
   panel.classList.add('shop');paintShop()
  }
  open()
