@@ -49,14 +49,15 @@ const trailLog=(()=>{
   const hit=a.health<r.hp?a.lastHit:a.t===r.at&&a.health===r.hp?r.hit:'';
   const load=Number(a.steady<=35)|Number(a.heat<=30)<<1|Number(a.stamina<=20)<<2|
    Number(a.wind>=16)<<3|Number(a.fog>=.12)<<4|Number(a.drink<18||a.full<18)<<5|Number(a.wet>=.55)<<6;
-  const tag=[f,event,a.health,a.sea?.returns||0,a.campN,a.melted,a.minuteShift|0,load,a.weather].join('/');
+  const rush=a.rush;
+  const tag=[rush?.demo,rush?.fast,rush?.paceLock,rush?.vision>.2,rush?.hr>164,f,event,a.health,a.sea?.returns||0,a.campN,a.melted,a.minuteShift|0,load,a.weather].join('/');
   const dt=a.t-r.at;
   const moving=!!(f&1);
   const dx=a.x-r.x,dz=a.z-r.z;
   const turns=moving&&dt>.34&&(dx*r.dx+dz*r.dz<0||Math.abs(wrap(a.yaw-r.yaw))>.24);
   if(!force&&!a.result&&!hit&&r.data&&tag===r.tag&&!turns&&
     Math.abs(a.heat-r.heat)<5&&Math.abs(a.stamina-r.stamina)<9&&Math.abs(a.drink-r.drink)<10&&
-    dt<(event||load||a.sea?.entered ? .78 : moving ? 1.85 : 4))return;
+    (!rush||dt<.61)&&dt<(event||load||a.sea?.entered ? .78 : moving ? 1.85 : 4))return;
   const match=a.clock.match(/第(\d+)日\s+(\d+):(\d+)/);
   const day=match?+match[1]:a.day,minute=match?+match[2]*60+ +match[3]:0;
   const pct=v=>percent[Math.ceil(limit(v,100))||0];
@@ -67,24 +68,33 @@ const trailLog=(()=>{
    symbol(r,a.weather||'')+symbol(r,event)+symbol(r,hit||'')+
    pct(a.health)+pct(a.heat)+pct(a.stamina)+pct(a.steady)+pct(a.drink)+pct(a.full)+pct(a.wet*100)+
    pct(a.stress)+pct(a.batt)+one(a.sea?.returns||0)+one(a.campN)+one(a.melted)+one(a.fog*200);
-  if(r.data.endsWith(line))return;
+  if(!rush&&r.data.endsWith(line))return;
   if(r.data.length>=span*720)thin(r);
+  if(rush){
+   const mode=+rush.fast+2*Number(rush.paceLock)+4*Number(rush.vision>.2)+8*Number(rush.demo);
+   const exertion=two(rush.hr)+two(rush.legs)+one(mode);
+   if(r.data.endsWith(line)&&r.pace?.endsWith(exertion))return;
+   r.pace=(r.pace||'')+exertion
+  }
   r.data+=line;
   Object.assign(r,{at:a.t,tag,dx,dz,x:a.x,z:a.z,yaw:a.yaw,hp:a.health,hit,heat:a.heat,stamina:a.stamina,drink:a.drink})
  }
  function thin(r){
-  let next='';
+  let next='',pacing='';
   for(let i=0;i<r.data.length;i+=span){
    if(i===0||i>=r.data.length-span||(i/span)%2||r.data[i+18]!==alphabet[0]||
-      r.data[i+17]!==r.data[i+17-span])next+=r.data.slice(i,i+span)
+      r.data[i+17]!==r.data[i+17-span]){
+    next+=r.data.slice(i,i+span);
+    if(r.pace)pacing+=r.pace.slice(i/span*5,i/span*5+5)
+   }
   }
-  r.data=next
+  r.data=next;if(r.pace)r.pace=pacing
  }
  function section(a){
   const t=a?.tape;
   if(!t?.data)return null;
   const {i,v,keys,data,terrain,partial}=t;
-  return {i,v,keys:keys.slice(),data,terrain,partial}
+  return {i,v,keys:keys.slice(),data,terrain,partial,...(t.pace?{pace:t.pace}:{})}
  }
  function build(path,search){
   const sections=path.map(section).filter(Boolean);
@@ -126,6 +136,11 @@ const trailLog=(()=>{
      f:fl,yaw:at(13)*Math.PI/32,air:at(14)-34,wind:at(15),weather:word(16),event:word(17),hit:word(18),
      hp:v(19),heat:v(20),energy:v(21),balance:v(22),drink:v(23),food:v(24),wet:v(25),stress:v(26),batt:v(27),
      returns:at(28),camps:at(29),melt:at(30),fog:at(31)/200};
+    if(typeof t.pace==='string'&&t.pace.length*span===t.data.length*5){
+     const k=j/span*5,s=t.pace,mode=num(s[k+4]);
+     q.hr=num(s[k])*64+num(s[k+1]);q.legs=num(s[k+2])*64+num(s[k+3]);
+     q.demo=!!(mode&8);q.fast=!!(mode&1);q.lock=!!(mode&2);q.lightSeen=!!(mode&4)
+    }
     if(frames.length&&q.at<=frames.at(-1).at)q.at=frames.at(-1).at+.125;
     frames.push(q)
    }

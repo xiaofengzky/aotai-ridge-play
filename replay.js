@@ -1,5 +1,6 @@
 'use strict';
 // Read-only replay. No game loop, terrain engine, positioning or save calls here.
+const paceStats={hr:['心率','#fc9988'],legs:['疲劳','#d1b1ff']};
 const replayStats={hp:['生命','#ff917a'],heat:['保暖','#ffc283'],energy:['体力','#77dfbd'],balance:['平衡','#95d9ff'],drink:['水分','#69bbff'],food:['饱腹','#f1d69b']};
 function replayIcon(name){
  const d={play:'M7 4.5 19 12 7 19.5Z',pause:'M7.5 5v14M16.5 5v14',next:'M5 5l10 7-10 7M19 5v14',prev:'M19 5 9 12l10 7M5 5v14',first:'M12 3 2.5 20h19ZM12 9v4m0 3v.2'}[name];
@@ -17,6 +18,7 @@ function analyzeTrail(run){
   if(rank>=2&&first<0){first=i;main=metric||main}
   if(rank===3&&injury<0)injury=i;
   const prev=marks.at(-1);
+  if(prev?.i===i&&prev.name==='接手行走'&&rank>prev.rank)name+=' · 接手行走';
   if(prev?.i===i&&prev.rank>=rank)return;
   if(rank<3&&frames[i].at-(seen.get(name)??-100)<12)return;
   if(prev?.i===i)marks.pop();
@@ -38,6 +40,8 @@ function analyzeTrail(run){
    name='雪盲发作';rank=2;detail='雪面反光累积，视野受到影响。'
   }else if(q.event==='charge'){
    name='羚牛转向';rank=2;metric='hp';detail=flags&F.respond?'开始后撤。':'羚牛停步并转向，留给后撤的时间很短。'
+  }else if(q.hr>164){
+   name='持续高负荷';rank=2;metric='hr';detail='模拟心率 '+q.hr+'，腿部疲劳 '+q.legs+'。'+(q.fast?'仍在疾行。':'降速后心跳还没有平复。')
   }else if(q.heat<=30){
    name='保暖不足';rank=2;metric='heat';detail='保暖降至 '+q.heat+'，衣物湿度 '+q.wet+'%，气温 '+q.air+'°C。'
   }else if(q.balance<=35){
@@ -65,6 +69,10 @@ function analyzeTrail(run){
   q.rank=rank;q.reason=name;
   if(rank>=2)lastRisk=q.at;
   if(!i||q.region!==old.region)add(i,i?'进入'+q.region.name:run.partial?'记录开始':'出发',0,'',null);
+  if(!q.demo&&old.demo)add(i,'接手行走',1,'从这一步开始，由你控制行进。','hr');
+  if(q.fast&&!old.fast)add(i,'开始疾行',1,'提速时心率 '+q.hr+'，体力 '+q.energy+'。','hr');
+  if(q.lock&&!old.lock)add(i,'被迫降速',2,'持续用力后无法保持原有速度。腿部疲劳 '+q.legs+'。','legs');
+  if(q.lightSeen&&!old.lightSeen)add(i,'雪地里的灯影',1,'黑暗和疲劳让反光条看起来像一盏灯。','legs');
   if(q.returns>old.returns)add(i,'重返走过的位置',1,'之前的足迹在这里交叠，绕行也消耗了时间和补给。','energy');
   if(flags&F.basin&&!(old.f&F.basin))add(i,'进入侧沟',1,'地势降低，云带经过时谷底容易积雾。','energy');
   if(i&&q.camps>old.camps)add(i,'搭起帐篷',1,'在这里停下扎营。','heat');
@@ -77,8 +85,8 @@ function analyzeTrail(run){
   if(i&&!rank&&old.rank>=2&&lastRisk>=0&&!q.rescue)add(i,'险情暂缓',0,'这一刻各项读数回到风险阈值以内。',null)
  }
  const last=frames.length-1;
- const stop={dry:'水分耗尽',hunger:'饱腹耗尽',hurt:'再次跌伤',fall:'滑坠',time:'暴露过久',cold:'严重失温',ban:'村口劝返',injury:'生命耗尽'};
- if(first<0&&stop[run.result]&&run.result!=='ban')add(last,stop[run.result],2,'结束前没有更早的风险记录。',null);
+ const stop={withdraw:'主动中止',dry:'水分耗尽',hunger:'饱腹耗尽',hurt:'再次跌伤',fall:'滑坠',time:'暴露过久',cold:'严重失温',ban:'村口劝返',injury:'生命耗尽'};
+ if(first<0&&stop[run.result]&&!['ban','withdraw'].includes(run.result))add(last,stop[run.result],2,'结束前没有更早的风险记录。',null);
  if(marks.at(-1)?.i!==last)add(last,stop[run.result]||'回放结束',0,'',null);
  return {first,injury,marks,main}
 }
@@ -200,8 +208,8 @@ function paintHistory(canvas,run,analysis,key){
  const w=canvas.clientWidth,h=canvas.clientHeight,g=canvas.getContext('2d');
  if(!w||!h)return;
  canvas.width=w*2;canvas.height=h*2;g.scale(2,2);
- const {duration,frames}=run,end=duration||1,ink=replayStats[key][1];
- const x=q=>w*q.at/end,y=q=>6+(h-18)*(1-q[key]/100);
+ const {duration,frames}=run,end=duration||1,ink=(replayStats[key]||paceStats[key])[1];
+ const x=q=>w*q.at/end,y=q=>6+(h-18)*(1-q[key]/(key==='hr'?200:100));
  const wash=g.createLinearGradient(0,0,0,h);
  wash.addColorStop(0,ink+'4e');wash.addColorStop(1,ink+'02');
  g.beginPath();g.moveTo(0,h);
@@ -231,10 +239,11 @@ function openReplay(record,back,title,demo=-1,startAt){
  const tab=(k,label)=>`<button data-choice="${k}" aria-pressed="${demo===k}">${label}</button>`;
  const options=marks.map(m=>`<option value="${m.i}">${timeLabel(find(m))}　${safeText(m.name)}</option>`).join('');
  const summary=replaySummary(run,analysis);
+ const stats=frames[0].hr?{...replayStats,...paceStats}:replayStats;
  const hint=demo<0?'本次记录 · '+title:'同一场白毛风 · 两种选择';
  let resize=null;
  const leave=()=>{resize?.disconnect();stop();back()};
- showModal('V20　/　'+hint,'事故还原',`
+ showModal('V21　/　'+hint,'事故还原',`
  <div class="replayBox">
   ${demo<0?'':`<div class="rpChoices">${tab(0,'继续赶路')+tab(1,'停步再稳行')}<span>结束时生命 <b>${end.hp}</b></span></div>`}
   <div class="rpMap">
@@ -243,7 +252,7 @@ function openReplay(record,back,title,demo=-1,startAt){
    <div class="rpBottom"><span id="rpClock"></span><strong id="rpStep"></strong></div>
   </div>
   <div class="rpLegend"><span>已走</span><span>险情</span><span>受伤</span><span>后续轨迹</span></div>
-  <div class="rpStats">${Object.entries(replayStats).map(([k,[name,color]])=>`<button data-key="${k}" aria-label="查看${name}变化" style="--stat:${color}">${name}<b id="rp_${k}"></b></button>`).join('')}</div>
+  <div class="rpStats${frames[0].hr?' rpPace':''}">${Object.entries(stats).map(([k,[name,color]])=>`<button data-key="${k}" aria-label="查看${name}变化" style="--stat:${color}">${name}<b id="rp_${k}"></b></button>`).join('')}</div>
   <div class="rpTrack"><canvas id="rpGraph" aria-hidden="true"></canvas><i id="rpHead"></i>
   <input type="range" id="rpSlide" min="0" max="${duration||1}" step=".001" aria-label="回放进度"></div>
   <div class="rpTools">
@@ -272,7 +281,7 @@ function openReplay(record,back,title,demo=-1,startAt){
  function plot(){
   buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.key===metric));
   const graph=$('rpGraph');
-  graph.setAttribute('aria-label',replayStats[metric][0]+'随行程的变化');
+  graph.setAttribute('aria-label',stats[metric][0]+'随行程的变化');
   paintHistory(graph,run,analysis,metric)
  }
  function render(t,reset=false){
@@ -283,14 +292,14 @@ function openReplay(record,back,title,demo=-1,startAt){
   if(i===index&&!reset)return;
   index=i;
   set('rpZone',q.region.name);set('rpWeather',q.weather+'　'+q.air+'°C　'+q.wind+' m/s');
-  set('rpStep',stepLabel(q.step));set('rpClock',q.clock);
-  for(const key in replayStats)set('rp_'+key,q[key]);
+  set('rpStep',(q.demo?'示范 · ':'')+stepLabel(q.step));set('rpClock',q.clock);
+  for(const key in stats)set('rp_'+key,q[key]);
   while(prevMark>0&&marks[prevMark].i>i)prevMark--;
   while(prevMark+1<marks.length&&marks[prevMark+1].i<=i)prevMark++;
   const m=marks[prevMark];
   points.value=String(m.i);if(areas)areas.value=String(q.region.first);
   const moving=q.f&trailLog.flag.move;
-  const action=q.rescue?'求援':!moving?'停步':q.f&trailLog.flag.brace?'稳步':'行走';
+  const action=q.rescue?'求援':!moving?'停步':q.f&trailLog.flag.brace?'稳步':q.fast?'疾行':'行走';
   const current=i===m.i||time-find(m)<1.6;
   const label=current?m.name:q.reason||action;
   const desc=current&&m.detail?m.detail:q.rank&&q.reason===m.name?m.detail:'';

@@ -8,36 +8,40 @@
 <meta name="theme-color" content="#15212a">
 <link rel="icon" href="ridge.svg">
 <link rel="preload" as="font" href="fonts/brush.woff" type="font/woff" crossorigin>
-<link rel="stylesheet" href="long.css?v=20">
-<script defer src="chapters.js?v=20"></script>
-<script defer src="wilderness.js?v=20"></script>
-<script defer src="trace.js?v=20"></script>
-<script defer src="trek.js?v=20"></script>
-<script defer src="outfit.js?v=20"></script>
-<script defer src="field.js?v=20"></script>
-<script defer src="stream.js?v=20"></script>
-<link rel="stylesheet" href="expedition.css?v=20">
-<script defer src="expedition.js?v=20"></script>
-<script defer src="shelter.js?v=20"></script>
-<script defer src="camp.js?v=20"></script>
-<script defer src="hazards.js?v=20"></script>
-<script defer src="mountain-ui.js?v=20"></script>
-<script defer src="descent.js?v=20"></script>
-<link rel="stylesheet" href="display.css?v=20">
-<script defer src="optics.js?v=20"></script>
-<script defer src="display.js?v=20"></script>
-<link rel="stylesheet" href="checkpoints.css?v=20">
-<script defer src="checkpoints.js?v=20"></script>
-<link rel="stylesheet" href="solo.css?v=20">
-<script defer src="solo.js?v=20"></script>
-<script defer src="dispatch.js?v=20"></script>
-<link rel="stylesheet" href="replay.css?v=20">
-<script defer src="cases.js?v=20"></script>
-<script defer src="replay.js?v=20"></script>
-<script defer src="game.js?v=20"></script>
+<link rel="stylesheet" href="long.css?v=21">
+<script defer src="chapters.js?v=21"></script>
+<script defer src="wilderness.js?v=21"></script>
+<script defer src="trace.js?v=21"></script>
+<script defer src="trek.js?v=21"></script>
+<script defer src="outfit.js?v=21"></script>
+<script defer src="field.js?v=21"></script>
+<script defer src="stream.js?v=21"></script>
+<link rel="stylesheet" href="expedition.css?v=21">
+<script defer src="expedition.js?v=21"></script>
+<script defer src="shelter.js?v=21"></script>
+<script defer src="camp.js?v=21"></script>
+<script defer src="hazards.js?v=21"></script>
+<script defer src="mountain-ui.js?v=21"></script>
+<script defer src="descent.js?v=21"></script>
+<link rel="stylesheet" href="display.css?v=21">
+<script defer src="optics.js?v=21"></script>
+<script defer src="display.js?v=21"></script>
+<link rel="stylesheet" href="checkpoints.css?v=21">
+<script defer src="checkpoints.js?v=21"></script>
+<link rel="stylesheet" href="solo.css?v=21">
+<script defer src="solo.js?v=21"></script>
+<script defer src="dispatch.js?v=21"></script>
+<link rel="stylesheet" href="replay.css?v=21">
+<script defer src="cases.js?v=21"></script>
+<script defer src="replay.js?v=21"></script>
+<link rel="stylesheet" href="rush.css?v=21">
+<script defer src="rush.js?v=21"></script>
+<script defer src="rush-ui.js?v=21"></script>
+<script defer src="game.js?v=21"></script>
 </head>
 <body>
 <svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="sprint" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0M12 15l5-7M5 9l1 1m6-5v2"/><circle cx="12" cy="15" r="2"/></symbol>
 <symbol id="atlas" viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></symbol>
 <symbol id="rain" viewBox="0 0 24 24"><path d="M12 2Q4 11 5 15a7 7 0 0 0 14 0Q20 11 12 2ZM8.5 15Q9 18 12 18"/></symbol>
 <symbol id="alarm" viewBox="0 0 24 24"><path d="M10.3 4.2a2 2 0 0 1 3.4 0l8.1 14A1.9 1.9 0 0 1 20 21H4a1.9 1.9 0 0 1-1.8-2.8z"/><path d="M12 9v4.8M12 17v.1" stroke-width="2.35"/></symbol>
@@ -64,14 +68,14 @@
 <main id="game">
 <canvas id="scene"></canvas><canvas id="fx"></canvas><div id="vignette"></div>
 <div id="cover">
- <div class="identity"><img src="ridge.svg" alt="">云上秦岭<span>徒步警示模拟 · V20</span></div>
+ <div class="identity"><img src="ridge.svg" alt="">云上秦岭<span>徒步警示模拟 · V21</span></div>
  <section class="intro">
  <div class="logotype"><h1>鳌太线</h1><span>山野<br>长行</span></div>
  <div class="road">塘口村<i></i>拔仙台<i></i>南塬村</div>
  <div class="warning"><svg><use href="#alarm"/></svg>禁止擅自穿越鳌太线</div>
  <p>鳌太线绝大部分位于太白山自然保护区核心区。未经批准穿越属于违法行为，已有多人遇难。</p>
  <p class="role">5 个模拟日　·　连续行走　·　约 60 分钟</p>
- <div class="choices" aria-label="模拟难度"><span>难度</span><button data-hard="0" aria-pressed="true">严酷</button><button data-hard="1" aria-pressed="false">极寒</button><button id="drills">险情演练</button><button id="atlasOpen"><svg><use href="#atlas"/></svg>下撤地图</button></div>
+ <div class="choices" aria-label="模拟难度"><span>难度</span><button data-hard="0" aria-pressed="true">严酷</button><button data-hard="1" aria-pressed="false">极寒</button><button id="rushOpen">长夜速穿</button><button id="drills">险情演练</button><button id="atlasOpen"><svg><use href="#atlas"/></svg>下撤地图</button></div>
  <div class="row"><button id="start" class="primary"><svg><use href="#play"/></svg><span id="startText">选购装备</span></button><button id="points" class="secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4z"/></svg>存档选点</button><button class="secondary" id="bookBtn"><svg><use href="#book"/></svg>山野图鉴</button></div>
  <div id="trailStatus"><span id="loading" role="status"></span><button id="repack" hidden>重新备装</button></div>
  </section>
@@ -79,7 +83,7 @@
  <div class="caption">秦岭主脊　/　游戏画面</div>
 </div>
 <div id="hud" hidden>
- <div class="task"><div class="label"><b id="sector">高山草甸</b><span id="watch">14:30</span></div><strong id="mission"></strong><small id="hint"></small><div id="bar"><i></i></div><button id="atlasHUD" title="山程与下撤地图 M"><svg><use href="#atlas"/></svg><span>下撤地图</span></button></div>
+ <div class="task"><div class="label"><b id="sector">高山草甸</b><span id="watch">14:30</span></div><strong id="mission"></strong><small id="hint"></small><div id="bar"><i></i></div><div id="rushGauge" hidden><time id="rushTime"></time><span><svg viewBox="0 0 30 16"><path d="M1 9h7l3-5 4 10 4-13 3 8h7"/></svg><b id="rushHeart"></b></span><span id="rushLegs"></span></div><button id="atlasHUD" title="山程与下撤地图 M"><svg><use href="#atlas"/></svg><span>下撤地图</span></button></div>
  <div id="weather"><span><svg><use href="#temp"/></svg><b id="air"></b></span><span><svg><use href="#wind"/></svg><b id="gust"></b></span><span><svg><use href="#battery"/></svg><b id="batt"></b></span></div>
  <div id="weatherEye" hidden></div><div id="incident" hidden role="status"><strong></strong><span></span><i></i></div>
  <div id="marker" hidden><span></span><b></b></div>

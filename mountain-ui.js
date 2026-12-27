@@ -7,7 +7,8 @@ function drills(){
  const cards=Object.entries(eventInfo).filter(([k])=>k!=='powder').sort(([a],[b])=>{
   const first=['charge','flood','gust'];return (first.includes(a)?first.indexOf(a):3)-(first.includes(b)?first.indexOf(b):3)
  }).map(([key,[name,,i]])=>`<button data-test="${key}"><strong>${name}</strong><small>${chapters[i][0]}</small></button>`).join('');
- showModal('V20　/　独立演练不影响山程存档','险情演练',`
+ showModal('V21　/　独立演练不影响山程存档','险情演练',`
+ <button class="replayOpen rushLaunch" id="rushDrill">${glyph('feet')}<span>长夜速穿<small>连续三段山脊 · 轻装与保暖</small></span><em>特别篇</em></button>
  <button class="replayOpen" id="demoRoute">${replayIcon('play')}<span>事故还原<small>同一场白毛风，两种选择</small></span><em>对比回放</em></button>
  <div class="wildPair">
  <button data-test="sea"><strong>石海寻路</strong><small>九层石海 · 自由行走</small></button>
@@ -19,6 +20,7 @@ function drills(){
  <button class="baseDrill" data-test="base">${glyph('tent')} <span><strong>雪地营地</strong><small>选址、加固帐篷，留意阵风</small></span></button></div>
  <div class="drillGrid">${cards}</div>`,[['历史复盘',()=>historyPage(drills)],['返回开场',home,'secondary']],home);
  panel.classList.add('drillPanel');
+ $('rushDrill').onclick=()=>rushIntro(drills);
  $('demoRoute').onclick=()=>openReplay(trainingCases[0],drills,'白毛风',0);
  panel.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>beginDrill(b.dataset.test))
 }
@@ -198,7 +200,7 @@ function syncObjects(){
  if(mass&&Math.abs(mass.dist)<186)engine.airmass(mass.x,mass.z,mass.dist,mass.force*(p.air>3&&mass.mode!==2?-1:1));
  else engine.airmass(0,0,0,0);
  snowTraces(p,engine);
- const clue=p.clue;
+ const clue=p.rush?.ghost?{...p.rush.ghost,id:4,origin:0}:p.clue;
  if(clue)engine.evidence(clue.id,clue.x,clue.z,p.t-clue.origin);
  else engine.evidence(0,0,0,0);
  if(c&&!c.used)engine.parcel(c.id,c.x,c.z);else engine.parcel(0,0,0);

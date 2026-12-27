@@ -36,7 +36,7 @@ function rollEvents(pool,dice,hard,practice=false){
 }
 function planRegion(a,prior,run){
  a.run=prior?.run||run||(1+Math.floor(Math.random()*2147483646));
- a.eventSeed=freshRoll();
+ a.eventSeed=a.rushSeed||freshRoll();
  const dice=randSource(a.eventSeed^a.run^Math.imul(a.i+17,27911)),i=a.i;
  for(let n=0;n<4;n++)dice();
  a.seed=dice()*6;

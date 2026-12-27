@@ -1,5 +1,7 @@
 'use strict';
 const endings={
+ rush:['长夜速穿','·','到达湖边','速度和疲劳都留在了回放里。'],
+ withdraw:['主动中止','·','计时结束','回看本次行走。'],
  found:['风雪里亮起了橙灯','A','电台里的回声终于和身边的声音重合。你被找到，这次山程在这里结束。','信号锁定后可以降低回传耗电。等待时，天气和保暖仍在变化。'],
  heard:['雾中传来三声哨响','A','没有锁定电台。最后一声回应从身后传来，搜寻人员循着动静找到了你。','出声和亮灯也能推进搜索。体力、风雪和余电决定了还能尝试几次。'],
  cold:['失温前的最后一次回声','D','你的手指再也按不动按键。保暖耗尽，模拟搜救中止。','等候期间湿衣和风压加快热量流失。暖包只争取时间，不能保证获救。'],
@@ -29,7 +31,7 @@ function keepReport(r){
  }catch{return false}
 }
 function reportFor(code,a,extra={}){
- const drill=!!(lesson||detour?.training),past=drill?[]:book.log;
+ const drill=!!(lesson||detour?.training),past=drill&&!a?.rush?[]:book.log;
  const events=[],path=[...past];
  if(detour?.prior)path.push(detour.prior);
  if(a)path.push(a);
@@ -57,7 +59,7 @@ function reportFor(code,a,extra={}){
   replay=trailLog.build(path,search)
  }
  const end=endings[code],last=path.at(-1)||{},clock=a?.clock||'第5日 · 抵达';
- const mode=drill?'独立演练':isPick(book)?'选点行走':'主线行走';
+ const mode=a?.rush?'长夜速穿 · '+(a.rush.demo?'示范 · ':a.rush.taken?'接手 · ':'')+(a.rush.light?'轻装':'保暖'):drill?'独立演练':isPick(book)?'选点行走':'主线行走';
  let uid=[book.run,mode,code,area,clock,a?.eventSeed||last.elapsed,events.length,search?.minutes].join('|');
  if(replay)uid+='|'+replay.sections.map(q=>q.i+'-'+q.data.length+'-'+q.data.slice(-32,-24)).join('.');
  if(search)uid+=search.log.map(e=>e.title).join('/');
@@ -67,7 +69,7 @@ function reportFor(code,a,extra={}){
    peak:Math.round(peak),heat:Math.ceil(search?.heat??last.heat??100),health:Math.ceil(last.health??100),events:events.slice(-80)}
 }
 function reportPage(r,back,label='返回',storeFailed=false){
- const e=endings[r.code],stamp=r.code==='live'?'进行中':'评价 '+e[1];
+ const e=endings[r.code],stamp=r.mode?.startsWith('长夜速穿')?'速穿复盘':r.code==='live'?'进行中':'评价 '+e[1];
  const rows=r.events.slice().reverse().map(t=>`<li><small>${safeText(t.clock)}　${safeText(t.at||'模拟搜救')}</small>
   <div><b>${safeText(t.title)}</b>　${safeText(t.desc)}</div><small>${safeText(t.detail)}</small></li>`).join('');
  showModal(safeText(r.mode)+'　/　'+safeText(r.level)+'　·　事故复盘',r.title,`

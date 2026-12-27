@@ -33,7 +33,7 @@ function moodTick(a,dt){
  const before=a.stress;
  tension(a,dt*(risk*(a.hard?1.12:1)-calm));
  if(before<70&&a.stress>=70&&!a.warned){
-  a.warned=true;a.tell('心跳越来越快。暂停后可调整呼吸，或稳步行进。',4)
+  a.warned=true;a.tell(a.rush?'风里听得见自己的心跳。':'心跳越来越快。暂停后可调整呼吸，或稳步行进。',4)
  }
 }
 function entry(a,title,desc,detail=''){

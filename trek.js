@@ -5,7 +5,7 @@ const dayAt=i=>i<4?1:i<9?2:i<13?3:i<16?4:5;
 const dayTime=[6,8.4,11.5,15.6,6.2,8.9,11.7,14.1,17.6,6,9.7,13.1,15.7,6.2,10.6,14.9,6.2,10.1,14.5];
 const END=240,skyKeys=['fog','rain','dark','flakes','storm','hail','air','snow','wind'];
 class Trek{
- constructor(g,index,hard,prior,notify,initial,run){
+ constructor(g,index,hard,prior,notify,initial,run,rushRun=false){
   this.g=g;this.i=index;this.hard=hard;this.info=index>=19?returnInfo(index):chapters[index];this.tell=notify;
   this.sky=this.info[1].split(' ');this.species=population[index]||0;this.day=dayAt(index);
   this.gate=9;
@@ -29,6 +29,7 @@ class Trek{
   this.surfaceSnow=prior?.surfaceSnow??prior?.skyEnd?.snow??null;
   this.layoutId=g.layout();
   this.sea=index===10?{entered:false,cleared:false,bump:0,returns:0,walk:0}:null;
+  if(rushRun)this.rushSeed=rushSeed(run,index);
   planRegion(this,prior,run);outfitState(this,prior);beginSolo(this,prior);
   this.frontShift=(prior?.skyShift||0)-this.minuteShift*.72;
   this.y=g.ground(this.x,0)+1.65;this.yaw=this.aim(7);this.pitch=this.slope();this.climate();
@@ -36,7 +37,7 @@ class Trek{
  get end(){return this.i>=19?219:endOf(this.i)}
  get part(){return this.z<this.end*.317?0:this.z<this.end*.67?1:2}
  get node(){return this.info[4+this.part].split('|')}
- get clock(){if(this.i>=19)return retClock(this);const m=Math.floor((dayTime[this.i]+(this.best/this.end)*((dayTime[this.i+1]||17.8)>dayTime[this.i]?((dayTime[this.i+1]||17.8)-dayTime[this.i]):3.2))*60+this.late/3+this.minuteShift);
+ get clock(){if(this.rush)return rushClock(this);if(this.i>=19)return retClock(this);const m=Math.floor((dayTime[this.i]+(this.best/this.end)*((dayTime[this.i+1]||17.8)>dayTime[this.i]?((dayTime[this.i+1]||17.8)-dayTime[this.i]):3.2))*60+this.late/3+this.minuteShift);
   return '第'+this.day+'日 '+two(Math.floor(m/60))+':'+two(m%60)}
  get canAct(){return !this.decision&&this.z>=this.gate-.3}
  get canShuffle(){return this.hold>0&&this.fix<=0&&this.retreat<=0}
@@ -72,11 +73,12 @@ class Trek{
   // Save the background climate separately to avoid applying the same front twice at a seam.
   this.baseSky??={};
   for(const key of skyKeys)this.baseSky[key]=this[key];
-  front(this);passingSky(this);this.windMax=Math.max(this.windMax,Math.round(this.wind));this.tempMin=Math.min(this.air,this.tempMin)
+  front(this);passingSky(this);if(this.rush)rushClimate(this);this.windMax=Math.max(this.windMax,Math.round(this.wind));this.tempMin=Math.min(this.air,this.tempMin)
  }
  finish(c){this.result=c;this.auto=false}
  action(key){
   if(this.result)return;
+  if(this.rush?.demo&&takeOver(this)&&key==='scan')return;
   if(key==='go'){
    if(this.canShuffle){
     this.shuffleAuto=!this.shuffleAuto;this.auto=false;
@@ -89,10 +91,11 @@ class Trek{
    this.auto=!this.auto;
    this.tell(this.auto?inSea(this)?'保持当前朝向直行，拖动画面转向':'自动行进中，仍需管理装备和体力':'已驻足，可拖动环顾')
   }
-  if(key==='brace'){this.caution=!this.caution;this.tell(this.caution?'稳步已开启，减速并降低失衡风险':'已恢复正常步幅')}
+  if(key==='brace'){if(this.rush)this.rush.pace=false;this.caution=!this.caution;this.tell(this.caution?'稳步已开启，减速并降低失衡风险':'已恢复正常步幅')}
   if(key==='shell'){if(!this.bag.shell){this.tell('这次没有带防风雨外套。');return}this.shell=!this.shell;this.tell(this.shell?'穿好外层，减轻风雨造成的热量流失':'收起外层，体力消耗稍有下降')}
   if(key==='lamp'){if(!this.lamp&&this.batt<1){this.tell('电量不足');return}this.lamp=!this.lamp;this.tell(this.lamp?'已开启头灯':'头灯已关闭')}
   if(key==='scan'){
+   if(this.rush){toggleRush(this);return}
    if(this.out>.32){this.tell('风雪太大，方向不可见');return}
    if(this.batt<5){this.tell('电量不足，无法读取信标');return}
    if(this.scan>0)return;
@@ -110,6 +113,7 @@ class Trek{
  }
  tick(dt,fr,side,run,turn,looking){
   if(this.result||!(dt>0))return;
+  if(this.rush?.demo)rushDemo(this);
   if(!this.tape)trailLog.sample(this,true);
   this.advance(dt,fr,side,run,turn,looking);
   trailLog.sample(this)
@@ -158,7 +162,8 @@ class Trek{
   const burden=limit((packMass(this)-14)/8);
   this.footSlip=Math.max(0,this.footSlip-dt);
   let motion=limit(Math.hypot(fr,side)),fast=run&&burden<.89&&!this.caution&&motion>.15&&this.stamina>7;
-  let speed=(fast?3.35:this.caution?1.34:2.2)*(this.rock?.84:1)*(this.spent?.41:1)*(this.heat<24?.79:1)*(this.hurt?.76:1);
+  if(this.rush)fast=rushPace(this,dt,fr,side,dir,motion,run);
+  let speed=(this.rush?rushSpeed(this):fast?3.35:this.caution?1.34:2.2)*(this.rock?.84:1)*(this.spent?.41:1)*(this.heat<24?.79:1)*(this.hurt?.76:1);
   speed*=1-this.powderLoad*(this.bag.boots?.052:.109);
   speed*=(1-.22*burden-.18*this.rime)*(this.footSlip>0?.3:1);
   if(this.eyes>.1)speed*=1-this.eyes*.46;
@@ -210,6 +215,7 @@ class Trek{
   const h=this.hard?1.25:1,ice=this.hail+this.flakes*.61;
   let strain=(this.rock?3.5:0)+(fast?(this.rock?28:8):0)+gust*(this.knife?28:13)+ice*6+(this.dark>.6&&!this.lamp?10:0)+(this.stamina<25?10:0)+(this.exposed?20:0);
   strain+=limit((this.stress-55)/45)*(fast?12:4);strain+=this.powderLoad*(fast?5.2:1.5);
+  if(this.rush)strain=rushBalance(this,strain,fast);
   if(this.bag.boots)strain*=1.09-.35*this.condition.boots/100;strain+=burden*4+this.rime*5;
   if(this.drink<18)strain+=3;if(this.full<12)strain+=2;
   this.steady=limit(this.steady+dt*(resting?19:shuffling?6-strain*.11*h:this.caution?9-strain*.26*h:6-strain*motion*h),100);
@@ -222,12 +228,13 @@ class Trek{
   const effort=this.canShuffle?motion*.15:motion;
   this.full=limit(this.full-dt*(.043+effort*.047+(fast?.046:0))*(this.hard?1.08:1),100);
   this.drink=limit(this.drink-dt*(.048+effort*.058+(fast?.08:0)+Math.max(this.air,0)*.0016)*(this.hard?1.08:1),100);
+  if(this.rush)drain=rushDrain(this);
   drain*=1+burden*.65+this.rime*.43;
   if(this.drink<=0||this.full<=0){this.finish(this.drink<=0?'dry':'hunger');return}
-  this.stamina=limit(this.stamina+dt*(resting?this.drink<23||this.full<20?2.7:6.5:this.canShuffle?1.1:-drain*motion*h*(this.full<20?1.46:1)),100);
+  this.stamina=limit(this.stamina+dt*(resting?this.drink<23||this.full<20?2.7:this.rush?3.8-1.8*this.rush.effort:6.5:this.canShuffle?1.1:-drain*motion*h*(this.full<20?1.46:1)),100);
   if(this.stamina<=.1&&!this.spent){this.auto=false;this.spent=true;this.tell('体力耗尽。停步或使用补给。')}
   if(this.stamina>=23)this.spent=false;
-  this.wet=limit(this.wet+dt*((this.rain+.21*this.flakes)*(this.shell?.00065+.006*(1-this.condition.shell/100):.013)+(fast?.007:0)-(this.storm<.21?.003:.00045)));
+  this.wet=limit(this.wet+dt*((this.rain+.21*this.flakes)*(this.shell?.00065+.006*(1-this.condition.shell/100):.013)+(fast&&!this.rush?.007:0)-(this.storm<.21?.003:.00045)));
   let chill=(.009+Math.max(0,(10-this.air))*.009+this.wind*.0075+this.hail*.112)*(this.shell?1.24-.69*this.condition.shell/100:1.36)+this.wet*.34;
   if(this.bag.fleece)chill*=.495;
   if(this.bag.hat)chill*=this.wind>8?.71:.87;
@@ -236,6 +243,7 @@ class Trek{
   this.batt=limit(this.batt-dt*(.011+(this.lamp?.37:0)),100);
   if(this.batt<=0)this.lamp=false;
   if(this.heat<=0)this.finish('cold');
+  if(this.rush)rushMind(this,dt);
   if(this.t>510)this.finish('time');
   this.alert=(this.exposed?'脚下是陡坡':this.injuryCd>0?'跌伤 · 行动受限':this.steady<36?'脚下打滑 · 停步或开稳步':this.spent?'体力耗尽 · 请停步':this.heat<24?'失温危险 · 检查外套和补给':this.drink<17?'水分过低 · 打开背包':this.full<17?'饥饿 · 打开背包':this.dark>.57&&!this.lamp?'天色已暗 · 注意头灯电量':this.rain>.39&&!this.shell&&this.bag.shell?'衣服正在淋湿 · 穿外套':this.wind>13&&!this.caution?'强风 · 建议稳步':this.air<1&&!this.shell&&this.bag.shell?'气温过低 · 穿外套':this.t>445?'暴露时间过长':this.stamina<23?'体力不足 · 停下恢复':'');
  }

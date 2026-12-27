@@ -25,7 +25,10 @@ function useItem(a,k){
  if(k==='aid'&&!a.hurt&&a.health>=100)return '生命已满，且没有跌伤。';
  if(k!=='aid'&&Object.keys(boost[k]).every(n=>a[n]>=99))return '状态良好，物品已保留。';
  if(k==='aid'){a.hurt=Math.max(0,a.hurt-1);a.injuryCd=0}
- for(const [n,v] of Object.entries(boost[k]))a[n]=limit(a[n]+v,100);
+ for(const [n,v] of Object.entries(boost[k])){
+  if(a.rush&&n==='stamina'&&k==='food'){a.rush.swallowed+=v;continue}
+  a[n]=limit(a[n]+v,100)
+ }
  a.bag[k]--;if(a.stamina>23)a.spent=false;
  return '已使用'+gear[k][0]+'，还剩 '+a.bag[k]+' 份。'
 }
@@ -114,15 +117,16 @@ function choosePack(fresh=false,back=endModal,start=null){
 }
 function backpack(){
  if(!p||paused||p.result)return;
+ if(p.rush?.demo)takeOver(p);
  save();
- function drawBag(note='使用物品会立即生效。背包打开时，游戏暂停。'){
+ function drawBag(note=p.rush?'口粮的体力恢复需要一段时间。打开背包时计时暂停。':'使用物品会立即生效。背包打开时，游戏暂停。'){
   let wear=Object.keys(gear).filter(k=>gear[k][2]===1&&p.bag[k]).map(k=>gear[k][0]+(k==='shell'&&!p.shell?'（已脱）':k==='glasses'&&!p.guard?'（未戴）':''));
   showModal('随身物品　/　'+isHard(),'我的背包',`
   <div class="packstate">${[['health','生命'],['full','饱腹'],['drink','水分'],['heat','保暖'],['stamina','体力']].map(([k,n])=>`<span>${n} <b>${Math.ceil(p[k])}</b></span>`).join('')}</div>
   <button class="massLink" id="loadout">负重 ${kg(packMass(p))}　·　装备与修补　›</button>
   <p class="worn">${wear.join('　·　')||'仅有基础衣物'}　·　跌伤 ${p.hurt} 次</p>
   <div class="gearTop"><span>气量 ${p.fuel}%</span><span>雪面暴露 ${Math.round(p.uv)}%</span>${p.bag.glasses?'<button id="wearShades">'+(p.guard?'摘雪镜':'戴雪镜')+'</button>':'<span>未带雪镜</span>'}</div>
-  <div class="goodsUse">${Object.entries(gear).filter(([k,v])=>v[2]>1&&k!=='gas').map(([k,[name,cost,n,info,id]])=>`<button data-use="${k}" ${p.bag[k]?'':'disabled'}><span class="art">${glyph(id)}</span><span>${name} × ${p.bag[k]||0}<small>${info}</small></span><i>${p.bag[k]?'使用':'空'}</i></button>`).join('')}</div>
+  <div class="goodsUse">${Object.entries(gear).filter(([k,v])=>v[2]>1&&k!=='gas').map(([k,[name,cost,n,info,id]])=>`<button data-use="${k}" ${p.bag[k]?'':'disabled'}><span class="art">${glyph(id)}</span><span>${name} × ${p.bag[k]||0}<small>${p.rush&&k==='food'?'饱腹 +48，逐渐恢复体力 +42':info}</small></span><i>${p.bag[k]?'使用':'空'}</i></button>`).join('')}</div>
   <p class="packmsg" role="status">${note}</p>`,[['收起背包',resume,'primary'],...(!lesson||lesson==='base'?[['扎营休整',()=>{resume();camp()}]]:[])],resume);
   panel.classList.add('bagPanel');
   $('loadout').onclick=()=>gearDesk(()=>drawBag());

@@ -27,7 +27,7 @@ function resume(){
  paused=false;screenName='';resetInput();last=performance.now();audioChange();
 }
 function modal(type,title,html,buttons,back,list=false){
- panel.classList.remove('fieldPanel','radioPanel','replayPanel');
+ panel.classList.remove('fieldPanel','radioPanel','replayPanel','rushPanel');
  paused=true;screenName=title;resetInput();audioChange();
  set('type',type);set('panelTitle',title);$('text').innerHTML=html;
  $('options').className=list?'list':'';
@@ -115,6 +115,7 @@ async function getEngine(){
  for(let k=0;k<buf.length;k++)buf[k]=data[4*k+3];
 }
 function home(){
+ if(location.hash==='#rush')history.replaceState(null,'',location.pathname+location.search);
  detour=null;lesson=null;$('camp').hidden=true;scene.style.filter='';
  staging=null;spare=null;
  if(panel.open)panel.close();resetInput();active=false;paused=false;p=null;
@@ -136,10 +137,10 @@ async function launch(i,restore=false){
  try{
   let [pic]=await Promise.all([imgLoad(pathFor(i)),getEngine()]);
   const snapshot=restore?(detour?detour.snap:book.snap):null;
-  setSky(engine,pic);engine.layoutSeed(snapshot?.layoutId||freshRoll());engine.init(i);
+  setSky(engine,pic);engine.layoutSeed(snapshot?.layoutId||(lesson==='rush'?rushSeed(book.run,i):freshRoll()));engine.init(i);
   if(!detour&&!lesson&&!book.run)book.run=book.log.at(-1)?.run||freshRoll();
   if(!detour&&!lesson&&!book.kit){book.budget=1000;book.kit=packSet(1000);book.spent=price(book.kit)}
-  p=new Trek(engine,i,hard,detour?detour.prior:lesson?null:book.log.at(-1)||book.carry,notify,detour?.training?packSet(1000):lesson?packSet(1400):book.kit,book.run);
+  p=new Trek(engine,i,hard,detour?detour.prior:lesson?null:book.log.at(-1)||book.carry,notify,detour?.training?packSet(1000):lesson&&lesson!=='rush'?packSet(1400):book.kit,book.run,lesson==='rush');
   if(detour)startReturn(p,detour,restore);
   if(!lesson&&!detour&&restore&&book.snap&&book.snap.i===i){
    const legacy=!book.snap.bag;Object.assign(p,book.snap);
@@ -161,7 +162,7 @@ async function launch(i,restore=false){
    }
    restoreField(p);p.climate();if(p.surfaceSnow!=null)p.snow=p.surfaceSnow
   }
-  if(lesson)primeDrill(p,lesson);
+  if(lesson==='rush')rushBegin(p,book.rush);else if(lesson)primeDrill(p,lesson);
   if(p.campHistory?.open)strikeTent(p);
   trailLog.sample(p,true);
   observedAt=p.elapsed;spotTimers={};
@@ -172,6 +173,7 @@ async function launch(i,restore=false){
   active=true;resize();updateHud();draw();loading=false;curtain.hidden=true;save();
   last=performance.now();paused=false;audioChange();
   if(detour)notify(restore?'已恢复下撤进度。':'跟随接应队下撤，目标是橙色帐篷。',4);
+  else if(lesson==='rush')preload(i+1);
   else if(!lesson){
    preload(i+1);
   }
@@ -179,7 +181,7 @@ async function launch(i,restore=false){
   else if(lesson==='base')notify('点击帐篷勘察营位。留意休整时的阵风。',5)
  }catch(err){
   console.error(err);const again=lesson,route=detour,retryBook=book;loading=false;curtain.hidden=true;home();
-  showModal('载入异常','未能载入山景','<p>请检查网络或换用支持 WebAssembly 的新版浏览器。之前的存档仍会保留。</p>',[['重新载入',()=>{book=retryBook;detour=route;return again?beginDrill(again):launch(i,restore)},'primary'],['返回',home]],home)
+  showModal('载入异常','未能载入山景','<p>请检查网络或换用支持 WebAssembly 的新版浏览器。之前的存档仍会保留。</p>',[['重新载入',()=>{book=retryBook;detour=route;return again&&again!=='rush'?beginDrill(again):launch(i,restore)},'primary'],['返回',home]],home)
  }
 }
 $('repack').onclick=()=>stoneEntry?leaveEntry():reset(endModal);
@@ -268,6 +270,7 @@ function about(back=active?pause:endModal){
 function pause(){
  if(!active||p.result)return;
  if(detour){returnPause();return}
+ if(p.rush){pauseRush();return}
  if(lesson){pauseLesson();return}
  save();
  showModal((isPick(book)?'选点行走':'主线行走')+'　/　'+isHard(),p.info[0],`
@@ -302,6 +305,7 @@ function failure(){
 }
 function interact(){
  if(!active||paused||!p)return;
+ if(p.rush?.demo)takeOver(p);
  if(cautionLabel(p)){respond(p);updateHud();return}
  if(localPack(p)&&!p.episode&&!p.bull){notify(retrieve(p));save();return}
  if(nearby(p)){inspectCache();return}
@@ -324,7 +328,7 @@ document.querySelector('.about').onclick=()=>about();document.querySelector('.he
 window.addEventListener('pagehide',save);
 $('vital').prepend($('healthStrip'));$('bar').after($('weatherEye'));
 $('atlasOpen').onclick=()=>openAtlas();$('atlasHUD').onclick=()=>{if(active&&!paused)openAtlas()};
-$('interact').onclick=interact;$('camp').onclick=camp;$('drills').onclick=drills;
+$('interact').onclick=interact;$('camp').onclick=camp;$('drills').onclick=drills;$('rushOpen').onclick=()=>rushIntro();
 $('gel').onclick=backpack;
 for(let key of ['go','brace','lamp','scan','shell'])$(key).onclick=()=>{if(active&&!paused){p.action(key);updateHud()}};
 const keyMap={KeyG:'go',Space:'brace',KeyF:'shell',KeyR:'gel',KeyQ:'scan',KeyL:'lamp'};
@@ -446,9 +450,9 @@ function soundTick(){
  else if(p.rock&&p.snow<.35){pulse(2490,.089,.106,false,pan);pulse(1680,.15,.08,false,pan,.055)}
  if(p.snow>.35){pulse(1910,.22,.28);pulse(750,.31,.53)}
  else pulse(p.rock?1070:530,.24,.47);pulse(154,.14,.23,true)}
- const strain=Math.max(clamp((p.stress-45)/52),clamp((42-p.stamina)/40));
+ const strain=Math.max(p.rush?clamp((p.rush.hr-88)/95):0,clamp((p.stress-45)/52),clamp((42-p.stamina)/40));
  if(strain>.08&&p.t>beat){
-  beat=p.t+.88-strain*.39;
+  beat=p.t+(p.rush?60/p.rush.hr:.88-strain*.39);
   pulse(94,.19,.07+.18*strain,true);pulse(71,.15,.045+.095*strain,true,0,.135);
   if(p.t>=(p.nextBreath||0)){pulse(860,.77,.06+.09*strain,false,.14);p.nextBreath=p.t+3.2-1.5*strain}
  }
@@ -485,14 +489,14 @@ function nature(){
 }
 function updateHud(){
  $('vital').classList.toggle('snowLit',p.snow>.18||p.out>.12||p.eyes>.04);
- const ratio=detour?p.best/p.end:runRatio(p.i,p.best);
+ const ratio=p.rush?(p.i-rushStart+p.best/p.end)/3:detour?p.best/p.end:runRatio(p.i,p.best);
  $('bar').hidden=inSea(p);
- set('sector',detour?'下撤 '+Math.floor(100*ratio)+'%':lesson?'演练':inSea(p)?'山程':(isPick(book)?'选点 ':'')+Math.floor(100*ratio)+'%');set('watch',p.clock);
+ set('sector',p.rush?(p.rush.demo?'示范 ':'速穿 ')+(p.i-rushStart+1)+'/3':detour?'下撤 '+Math.floor(100*ratio)+'%':lesson?'演练':inSea(p)?'山程':(isPick(book)?'选点 ':'')+Math.floor(100*ratio)+'%');set('watch',p.rush?p.clock.slice(-5):p.clock);
  set('mission',detour?p.node[0]:p.info[0]);set('air',p.air+'°C');set('gust',Math.round(p.wind)+' m/s');set('batt',Math.ceil(p.batt)+'%');
  $('batt').style.color=p.batt<18?'#ff9d72':'';
  $('bar').firstElementChild.style.transform='scaleX('+ratio+')';
  const field=inSea(p),cruise=p.auto||!!p.shuffleAuto;
- set('hint',p.weather+(p.stress>=55?' · '+mindState(p):'')+(p.rime>.2?" · 结冰":"")+(p.canShuffle?' · 可缓慢挪步':p.shuffleLatch?' · 正在恢复步速':(field?(p.auto?' · 直行中':''):p.auto?'　·　自动行进中':'')));
+ if(!p.rush)set('hint',p.weather+(p.stress>=55?' · '+mindState(p):'')+(p.rime>.2?" · 结冰":"")+(p.canShuffle?' · 可缓慢挪步':p.shuffleLatch?' · 正在恢复步速':(field?(p.auto?' · 直行中':''):p.auto?'　·　自动行进中':'')));
  $('go').title=p.canShuffle?'缓慢挪步或停步':field?'直行或停步':'自动行进或停步';
  for(let id of ['health','heat','steady','stamina','dry','full','drink']){
   let e=$(id==='health'?'healthStrip':id==='full'?'fullness':id),val=limit(Math.ceil(id==='dry'?(1-p.wet)*100:p[id]),100);
@@ -504,16 +508,16 @@ function updateHud(){
 
  $('dispatch').hidden=msgUntil<=p.t||p.canAct;
  $('threat').hidden=!p.alert||p.canAct;set('threat',p.alert||'');
- for(let [el,on] of [['go',cruise],['shell',p.shell],['lamp',p.lamp],['brace',p.caution],['scan',p.scan>0]]){
+ for(let [el,on] of [['go',cruise],['shell',p.shell],['lamp',p.lamp],['brace',p.caution],['scan',p.rush?!!(p.rush.fast||p.rush.pace):p.scan>0]]){
   if($(el).classList.contains('on')===on&&$(el).hasAttribute('aria-pressed'))continue;
   $(el).classList.toggle('on',on);$(el).setAttribute('aria-pressed',String(on));
  }
  icon('go',cruise?'pause':'play');hudText('go',cruise?'停步':p.canShuffle?'挪步':field?'直行':'行进');
  hudText('shell',!p.bag.shell?'无外套':p.shell?'已穿戴':'穿外套');$('shell').disabled=!p.bag.shell;
  const instrument=field?'罗盘':'定位';
- hudText('scan',p.scan>0?instrument+' '+Math.ceil(p.scan):instrument);
+ if(!p.rush)hudText('scan',p.scan>0?instrument+' '+Math.ceil(p.scan):instrument);
  $('scan').title=field?'查看模拟朝向 · 5% 电量':'短时搜索信标';
- liveStatus();
+ liveStatus();rushHud();
  let marker=$('marker');marker.hidden=p.out>.28||p.eyes>.25||p.scan<=0||p.canAct;
  marker.classList.toggle('bearing',field);
  if(!marker.hidden&&field){
@@ -543,7 +547,9 @@ function snowfield(){
    const X=((x+(p.windTravel*k+.46*phase)*cosYaw-p.crossTravel*k*sinYaw+Math.sin(phase+t*1.79)*.024*s-yaw*.49)%1+1)%1*w;
    const Y=((y+t*k*f+angle*.52+1)%1)*h;
    const d=k*(p.rain*14+p.gust*4+1.5);
-   paint.strokeStyle='rgba(231,245,255,'+(.1+k*.46*s+.09*p.rain)+')';paint.lineWidth=.44+k*1.9*s;paint.beginPath();
+   const cone=clamp(1-((X-w*.5)**2+(Y-h*.51)**2)/(h*h*.22));
+   const lit=1-p.dark*.7+(p.lamp?cone*cone*(.39+p.dark):0);
+   paint.strokeStyle='rgba(231,245,255,'+clamp((.1+k*.46*s+.09*p.rain)*lit)+')';paint.lineWidth=.44+k*1.9*s;paint.beginPath();
    paint.moveTo(X,Y);paint.lineTo(X-d*slant,Y+d);paint.stroke();
   }
  }
@@ -563,7 +569,7 @@ function snowfield(){
   paint.fillStyle=wash;paint.fillRect(0,0,w,h)
  }
  if(p.air<1&&!weakMotion&&p.out<.1){
-  const stage=(p.t*(.28+.19*clamp((p.stress-46)/48)))%1;
+  const stage=p.rush?p.rush.breath%1:(p.t*(.28+.19*clamp((p.stress-46)/48)))%1;
   if(stage<.59){
    const x=w*.5+Math.sin(p.windAngle-p.yaw)*stage*p.wind*w*.008,y=h*(1.09-.56*stage);
    const puff=paint.createRadialGradient(x,y,0,x,y,h*(.09+.34*stage));
@@ -582,8 +588,9 @@ function draw(){
  if(needsResize)resize();
  const cold=clamp((37-p.heat)/34),step=Math.min(1,p.speed/1.6);
  const swing=weakMotion?0:1;
- const bob=-.12*p.footSlip*swing+(Math.sin(p.phase)*step*.036+Math.cos(p.t*43)*cold*.019)*swing;
- let pitch=p.pitch+(Math.sin(p.phase*.5)*step*.004+Math.cos(p.t*31)*cold*.008)*swing;
+ const breath=p.rush?Math.sin(p.rush.breath*6.283)*clamp((p.rush.hr-98)/76)*swing:0;
+ const bob=.017*breath-.12*p.footSlip*swing+(Math.sin(p.phase)*step*.036+Math.cos(p.t*43)*cold*.019)*swing;
+ let pitch=p.pitch+.0045*breath+(Math.sin(p.phase*.5)*step*.004+Math.cos(p.t*31)*cold*.008)*swing;
  let yaw=p.yaw+Math.sin(p.t*35)*cold*.009*swing;
  if(p.impact>0&&p.lastHit==='被撞倒'&&swing){
   const recoil=clamp((p.impact-.83)/.77)**2;
@@ -593,12 +600,12 @@ function draw(){
  engine.hiker(p.phase*.5,step*swing,+p.caution,1+(p.bag.boots?2:0)+(p.shell?4:0));
  syncObjects();
  const rot=(Math.sin(p.phase*.5)*.21*step+p.gust*p.bias*(p.caution?.43:1.65)+(1-p.steady/100)*Math.sin(p.t*3.1)*1.1)*swing;
- const args=[scene.width,scene.height,lensLength(),p.x,p.y+bob,p.z,yaw,pitch,p.elapsed,p.fog,p.storm,p.dark,p.snow,Number(p.lamp),p.wind];
+ const args=[scene.width,scene.height,lensLength(),p.x,p.y+bob,p.z,yaw,pitch,p.elapsed,p.fog,p.storm,p.dark,p.snow,p.lamp?(.45+.55*clamp(p.batt/17)):0,p.wind];
  const observeNow=!lesson&&!detour&&((p.species&&!p.recorded&&!p.passed&&Math.abs(p.wildZ-p.z)<27)||
    sights.some(([i,z],j)=>i===p.i&&!finds['s'+j]&&Math.abs(z-p.z)<52));
  args.push(p.weather==='晨光'||p.weather==='夕照'?1:clamp(1-Math.abs(p.dark-.46)*3));
  if(ridgeDisplay.paint(engine,args,rot,observeNow))observe();
- snowfield();elementsFX();
+ snowfield();rushAtmosphere(p,paint,fx.width,fx.height);elementsFX();
 }
 let lastHud=0,prevDraw=0;
 const quietKey='qinling.minimal';
@@ -617,12 +624,15 @@ function loop(now){
  const key=k=>Number(!!keys[k]);
  let dy=key('KeyW')+key('ArrowUp')-key('KeyS')-key('ArrowDown')+joystick[1],dx=key('KeyD')-key('KeyA')+joystick[0];
  const turn=key('ArrowRight')-key('ArrowLeft'),f=Math.max(1,Math.hypot(dx,dy));
- if(dx||dy)p.auto=false;
+ if(dx||dy){if(p.rush?.demo)takeOver(p);p.auto=false}
  if(p.canAct&&dy>0){dy=0;dx=0}
  const ticks=Math.max(1,Math.ceil(dt*35));
  for(let j=0;j<ticks;j++)p.tick(dt/ticks,dy/f,dx/f,keys.ShiftLeft||keys.ShiftRight||sprint,turn,!!look);
  if(detour&&returnTick())return;
- if(lesson&&lessonDone(p,lesson)){debrief();return}
+ if(p.rush){
+  if(p.result||p.z>=p.end&&p.i===rushEnd){finishRush();return}
+  if(p.z>=p.end)forward()
+ }else if(lesson&&lessonDone(p,lesson)){debrief();return}
  if(p.result){failure();return}
  if(soloStep(p,dt))return;
  if(!detour&&!lesson&&p.z>=p.end){forward();if(!active)return}
@@ -632,6 +642,7 @@ function loop(now){
  if(p.t-lastSave>5)save();
 }
 function replayLink(){
+ if(location.hash==='#rush'&&!active&&!loading)rushIntro();
  if(location.hash==='#replay'&&!active&&!loading)openReplay(trainingCases[0],drills,'白毛风',0)
 }
 sync();requestAnimationFrame(loop);replayLink();

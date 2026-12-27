@@ -1,0 +1,89 @@
+/* The expedition keeps its control layout. Only the instrument at Q changes. */
+.intro .choices{display:grid;grid-template-columns:.72fr .72fr 1.11fr 1.12fr 1.12fr;gap:7px}
+.intro .choices>span,.intro #atlasOpen svg{display:none}
+.intro .choices button,.intro #atlasOpen,.intro #drills{min-width:0;padding:0;margin:0;letter-spacing:0;font-size:clamp(14px,1vw,16px)}
+#rushOpen{background:linear-gradient(120deg,#4b2921df,#60361bdd);color:#ffdbad;border-color:#ffac6e}
+#rushOpen:hover{background:#7a3a17}
+#panel.rushPanel{width:min(560px,94vw);background:linear-gradient(165deg,#1b3440,#0f212e 70%);max-height:94dvh;scrollbar-width:thin}
+#panel.rushPanel article{padding:22px 26px}
+#panel.rushPanel #panelTitle{margin:3px 0 14px;font-size:27px}
+#panel.rushPanel #type{letter-spacing:.08em;margin-right:28px}
+.rushPanel #text{line-height:1.6}
+.rushPanel #text p{margin:12px 0}
+#panel.rushPanel #options{margin-top:17px}
+#panel.rushPanel #text small{display:block;color:#bdd1da;font-size:14px;line-height:1.5}
+.rushArt{padding:19px 18px 14px;position:relative;isolation:isolate;border-radius:10px;overflow:hidden;color:#fff;text-shadow:0 2px 5px #0c1925;box-shadow:inset 0 0 0 1px #d9e4ee2b}
+.rushArt:before,.rushArt:after{content:'';position:absolute;inset:0;z-index:-1}
+.rushArt:before{background:url('hills/13.jpg') center 53% / cover;filter:saturate(.82)}
+.rushArt:after{background:linear-gradient(15deg,#071722ed,#1025373a 75%),linear-gradient(105deg,#101c32a1,#f4923761)}
+.rushArt>div:first-child span{color:#ffdaad;letter-spacing:.12em;font-size:14px}
+.rushArt b{display:block;font:600 clamp(18px,4.4vw,23px)/1.6 var(--serif);letter-spacing:.035em}
+.rushRange{display:flex;align-items:center;gap:10px;margin-top:24px;font-size:14px}
+.rushRange i{height:1px;border-top:1px dashed #fdf2dc99;flex:1}
+.rushKits{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rushKits button{display:block;border-radius:9px;border:1px solid #a2bed249;padding:12px 14px;text-align:left;background:#091b2875;white-space:normal;color:#c5dee3;letter-spacing:0}
+.rushKits button[aria-pressed=true]{border-color:#ffb372;box-shadow:inset 0 0 0 .5px #ffb372;background:linear-gradient(130deg,#633e2bd6,#362c27b0);color:#ffd09e}
+.rushKits button span,.rushKeys,.rushKeys span,#rushGauge,#rushGauge span{display:flex;align-items:center;gap:7px}
+.rushKits button span{font:500 14px/1.5 system-ui,sans-serif}
+#text .rushKits button b{font-size:18px;flex:1}
+#panel.rushPanel .rushKits button small{margin-top:5px;color:#e1ebec}
+.rushKeys{margin-top:15px;justify-content:space-between;border-bottom:1px solid #d5e4f32a;padding:0 4px 12px;gap:4px;font-size:15px;color:#fff}
+.rushKeys svg{color:#ffbd85}
+#rushGauge{font-size:14px;gap:12px;color:#fff;font-variant-numeric:tabular-nums;margin-top:6px;line-height:1.2;white-space:nowrap}
+#rushGauge span{gap:5px}
+#rushGauge svg{width:26px;height:16px;color:#ffa28a}
+#rushGauge.strained span:first-of-type{color:#ff9982}
+#rushLegs{color:#f9dfb0}
+#actions #scan.rushKey.on{background:#9a3d0fed}
+#text .rushLaunch{background:linear-gradient(105deg,#643a27bf,#2e3840);border-color:#ffa66076}
+.rushScore,.rushSplits>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rushScore{padding:14px 0;border-top:1px solid #ffffff26;font-size:14px}
+#text .rushScore b{font:600 clamp(22px,5vw,34px)/1 ui-monospace,monospace;color:#ffb67b}
+.rushSplits{margin-bottom:14px;padding:8px 12px;border-radius:8px;background:#071b278c;font-size:15px;font-variant-numeric:tabular-nums}
+.rushSplits>div{padding:3px 0}
+.rushSplits>div span:first-child{flex:1}
+.rushSplits>div span:last-child{width:5.2em;color:#a5ddcd}
+.rpStats.rpPace{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.rpPace button{flex-direction:column;gap:0;line-height:1.4}
+@media(max-width:560px),(max-height:610px){
+ .intro .choices{gap:4px;grid-template-columns:.74fr .74fr 1.04fr 1.04fr 1.04fr}
+ .intro .choices button[aria-pressed=true]:before{display:none}
+ #panel.rushPanel article{padding:15px}
+ #panel.rushPanel #panelTitle{margin:3px 0 10px;font-size:23px}
+ #panel.rushPanel #type{font-size:13px}
+ .rushKits button{padding:9px}
+ .rushKits button span{gap:4px;font-size:13px}
+ .rushIntro .rushArt{padding:11px 13px}
+ .rushRange{margin-top:14px}
+ .rushPanel #text p{margin:9px 0}
+ #rushGauge{font-size:13px;gap:8px}
+ .rushKeys{margin-top:11px;padding:0 0 9px}
+ .rushScore{gap:6px;font-size:13px}
+}
+@media(max-width:365px){
+ .intro .choices button,.intro #atlasOpen,.intro #drills{font-size:12px}
+ .rushKits button svg{display:none}
+ .rushKits button span{font-size:12px}
+ #text .rushKits button b{font-size:16px}
+ .rushKeys kbd{display:none}
+ .rushRange{gap:4px}
+}
+@media(max-width:760px) and (orientation:portrait){
+ #hud:has(#rushGauge:not([hidden])) #weather{top:max(126px,calc(111px + env(safe-area-inset-top)))}
+ #hud:has(#rushGauge:not([hidden])) #weatherEye{display:none}
+ #hud:has(#rushGauge:not([hidden])) #incident{top:max(157px,calc(140px + env(safe-area-inset-top)))}
+}
+@media(orientation:landscape) and (max-height:535px){
+ #rushGauge{font-size:12px}
+ #panel.rushPanel{width:min(795px,96vw);max-height:96dvh}
+ .rushIntro{display:grid;grid-template-columns:1fr 1.12fr;column-gap:18px}
+ .rushArt{grid-column:1;grid-row:1}
+ .rushIntro>p:first-of-type{grid-column:1;grid-row:2}
+ .rushKits{grid-column:2;grid-row:1}
+ .rushKeys{grid-column:2;grid-row:2;align-self:start}
+ .rushIntro p:last-of-type{grid-row:2;grid-column:2;padding-top:40px}
+ .rushIntro>small{grid-column:1/-1}
+ .rushPanel #text{font-size:14px}
+ .rushIntro .rushArt{padding:8px}
+ #panel.rushPanel #options{margin-top:9px}
+}
