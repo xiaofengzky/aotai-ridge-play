@@ -69,3 +69,25 @@
  .radioArt{height:77px}
 }
 .radioArt{touch-action:none;cursor:ew-resize}
+
+/* Landscape drills */
+.wildPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:2px 0 0}
+#text .wildPair button{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:16px;min-height:105px;text-align:left;color:#fff6e5;border:1px solid #dcaf796e;background:#263e43}
+#text .wildPair button::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(8deg,#0b1f28f5 2%,#112733b5 40%,#27323722 94%),url(hills/10.jpg) 52% 51%/cover;transition:transform .3s}
+#text .wildPair button+button{border-color:#a5dbef75;color:#edfbff}
+#text .wildPair button+button::before{background:linear-gradient(8deg,#092239f7 1%,#0d3249ac 40%,#36576d2b 96%),url(hills/13.jpg) 66% 49%/cover}
+#text .wildPair strong{font:700 21px/1.4 'Songti SC','Noto Serif CJK SC',serif;letter-spacing:.08em}
+#text .wildPair small{margin-top:3px;font-size:13px;line-height:1.45;color:#efefed}
+#text .wildPair button:is(:hover,:focus-visible)::before{transform:scale(1.055)}
+#text .wildPair button:is(:hover,:focus-visible){border-color:#f6cb91}
+#text .newRuns .baseDrill{margin-bottom:0}
+@media(max-width:540px),(max-height:550px){
+ .wildPair{gap:6px}
+ #text .wildPair button{min-height:82px;padding:10px 9px}
+ #text .wildPair strong{font-size:18px}
+ #text .wildPair small{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#text .wildPair button::before{transition:none}}
+#hud.minimal :is(.task,#weather,#crosshair,#firstHint,#weatherEye),
+#hud.minimal #vital>div:not(.low),#hud.minimal #healthStrip:not(.low){display:none}
+#hud.minimal #actions:not(:focus-within):not(:hover){opacity:.7}

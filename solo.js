@@ -22,14 +22,13 @@ function moodFactors(a){
  if(a.heat<42||a.wet>.55)parts.push('湿冷');
  if(Math.min(a.stamina,a.full,a.drink)<25)parts.push('疲惫');
  if(a.health<62)parts.push('伤势');
- if(a.sea?.doubt>0)parts.push('方向不明');
  if(a.episode||a.bull)parts.push('险情');
  return parts
 }
 function moodTick(a,dt){
  const risk=a.dark*(a.lamp?.16:.46)+limit(a.fog*24+a.out)*.41+limit((a.wind-10)/15)*.28+
    limit((45-a.heat)/40)*.38+a.wet*.13+limit((28-Math.min(a.stamina,a.drink,a.full))/26)*.36+
-   limit((65-a.health)/55)*.23+(a.sea?.doubt>0?.19:0)+(a.episode?.56:0)+(a.bull?.95:0);
+   limit((65-a.health)/55)*.23+(a.episode?.56:0)+(a.bull?.95:0);
  const calm=(a.speed<.1?.59:a.caution?.36:.19)+(a.stress>83?.16:0);
  const before=a.stress;
  tension(a,dt*(risk*(a.hard?1.12:1)-calm));
@@ -55,7 +54,7 @@ const tales={
   ['加快脚步甩开它','你越走越急，呼吸声盖住了风。',{stress:10,stamina:-10},['脚步声又响了。你这才发现它和自己同拍。',{steady:-14,stress:5}]]]],
  ribbon:['褪色的红布','树杈上有一条旧布，末端已经磨白。布条下面有两行朝不同方向的脚印。',[
   ['花电量核对旧记录','屏幕里的旧照片和这里完全不同。',{batt:-5,stress:-12}],
-  ['跟着较深的脚印试探','脚印消失在乱石里。',{minutes:6,stress:7},['熟悉的红布再次出现。你绕了一圈。',{stamina:-14,stress:9}]],
+  ['跟着较深的脚印试探','脚印消失在乱石里。',{minutes:6,stress:7},['风把一截褪色的红布吹得翻了个面。',{stamina:-14,stress:9}]],
   ['不追脚印，慢下来','你把注意力放回脚下。',{minutes:3,stress:-4}]]],
  tarp:['遗落的天幕','一角旧天幕在风里拍打。下面压着半张沾湿的纸，上面只剩一句「今天等不到了」。',[
   ['停留，读完背面的字','「山还在，明年也不来了。」最后几笔已经洇开。',{minutes:7,heat:-4,stress:-16}],
@@ -64,10 +63,10 @@ const tales={
   ['用头灯回应','雾中亮点跟着你的手一起晃动。原来是反光片。',{batt:-7,stress:-12}],
   ['站住等它再亮','风把雾撕开了一道口子。',{minutes:5,heat:-3},['那点光贴在旧背包上，周围空无一人。',{stress:-7}]],
   ['向亮点赶去','几步后白光就从视野里消失了。',{stamina:-12,steady:-16,stress:11}]]],
- zip:['拉链卡住了','袖口钻进一股冷风。你试着拉紧外层，拉链却咬住了布料。',[
+ zip:['拉链卡住了','半截布料挂在断杆上。你下意识拉紧外层，拉链却咬住了袖口。',[
   ['摘下手套慢慢解开','布料一点点退了出来。指尖已经发麻。',{minutes:5,heat:-4,stress:-8}],
   ['先用手攥住缺口','你腾不出手，步子乱了。',{steady:-8},['一阵风掀开衣襟，寒意贴上了后背。',{heat:-9,stress:8}]]]],
- last:['未发出的消息','屏幕上还留着出发前打下的「傍晚就到」。电量在掉，那句话一直没发出去。',[
+ last:['未发出的消息','旧手机下压着一张纸，上面写着「傍晚就到」。你自己的手机上，也有一句相同的草稿。',[
   ['删掉时间，记下现在的状态','写下「我累了」的时候，你终于允许自己停了一会儿。',{minutes:3,batt:-2,stress:-19}],
   ['关屏，继续赶时间','你有些着急，急促的脚步带乱了呼吸。',{stress:9,stamina:-7}]]],
  shadow:['石脊上的人影','余光里有个人影抬起手。再看时，它又和岩石连在一起。',[

@@ -37,6 +37,10 @@ function reportFor(code,a,extra={}){
  }
  if(detour?.prior)events.splice((past.reduce((n,s)=>n+(s.records?.length||0),0)+(detour.prior.records?.length||0)),0,
   {at:detour.origin,clock:'转移前',title:'决定下撤',desc:valleys[detour.id].title,detail:'体力 '+Math.ceil(detour.prior.stamina)+' · 保暖 '+Math.ceil(detour.prior.heat)});
+ if(code!=='live'){
+  const route=path.map(s=>s.routeReview||walkSummary(s)).find(Boolean);
+  if(route)events.push({at:'九层石海',clock:'行程结束后',title:'石海足迹',desc:'步行 '+route.walk+' 米 · 重返旧处 '+route.returns+' 次',detail:(route.basin?'曾进入侧沟 · ':'')+'横移与折返多走约 '+route.extra+' 米'})
+ }
  if(a&&code==='fail')events.push({at:area,clock:a.clock,title:extra.title||'行动中止',desc:a.lastHit||a.node[0],detail:a.weather+' · '+a.air+'°C · 体力 '+Math.round(a.stamina)+' · 保暖 '+Math.round(a.heat)});
  if(search){
   events.push({at:area,clock:search.start,title:'发起模拟搜救',desc:a.weather,detail:'保暖 '+Math.ceil(a.heat)+' · 电量 '+Math.floor(a.batt)+'% · 体力 '+Math.floor(a.stamina)},...search.log)
@@ -97,11 +101,9 @@ function soloStep(a,dt){
  if((lesson&&lesson!=='alone')||detour?.training)return false;
  moodTick(a,dt);
  if(a.episode||a.bull||a.exposed||a.canAct||a.safeToWait||a.impact>.05||a.z>a.end-6)return false;
- const news=followUp(a);
- if(news){notify(news,6);save()}
- if(!a.taleAt||a.best<a.taleAt||a.edgeTime>0||a.hold>0)return false;
- openTale(lesson==='alone'?'echo':drawTale(a));
- return true
+ if(followUp(a))save();
+ evidenceStep(a,dt,lesson==='alone');
+ return false
 }
 function openTale(k){
  const [title,desc,choices]=tales[k];
@@ -109,11 +111,12 @@ function openTale(k){
  const actions=choices.map(([label,,cost],i)=>[label+(cost.batt?'　·　电量 −'+(-cost.batt)+'%':''),()=>{
   const outcome=decide(p,k,i);
   if(!outcome)return;
+  if(p.clue)p.clue.done=true;
   save();updateHud();
   showModal('独行手记　/　'+p.clock,label,`<p>${outcome.reply}</p>${mindStrip(p)}<p class="notice">${outcome.result}</p>`,
     [['继续行走',resume,'primary'],['状态与求援',fieldMenu]],resume)
  }]);
- showModal('独行手记　/　'+p.clock,title,`<p>${desc}</p>${mindStrip(p)}`,actions,null,true);
+ showModal('独行手记　/　'+p.clock,title,`<p>${desc}</p>${mindStrip(p)}`,actions,resume,true);
  choices.forEach((q,j)=>{$('options').children[j].disabled=p.batt<-(q[2].batt||0)})
 }
 function radioArt(q){

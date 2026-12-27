@@ -30,8 +30,7 @@ function trailStats(a){
 function nearby(a){
  const c=a.cache;
  if(!c||c.used||a.episode||a.bull||a.blind>0||a.out>.1)return false;
- const dx=c.x-a.x,dz=c.z-a.z,d=Math.hypot(dx,dz);
- return d<5.4&&(d<2.4||Math.abs(wrap(Math.atan2(dx,dz)-a.yaw))<1.02)
+ return inSight(a,c,.26,4.5,.56)
 }
 function collect(a){
  const c=a.cache;if(!c||c.used)return '';
@@ -151,7 +150,7 @@ function waitOut(a){
 function weatherLine(){
  const next=p.plan[0];
  const warnings={mist:'局地有团雾，视野会骤缩。',ice:'低温，留意暗冰。',rocks:'山坡有零星落石。',squall:'可能出现强风吹雪。',rain:'冷雨带正在靠近。',flood:'上游有降水，溪水可能上涨。',hail:'高处有冰雹云。',glare:'雪后转晴，反光强烈。',sun:'云层可能短暂散开。',gust:'山脊横风增强。',freeze:'电池低温掉电风险上升。'};
- return (p.waited?'已避开预报的那阵天气。':warnings[next?.type]||'天气变化较快，请注意体力和衣物。')+' 本区后续天气预计为'+p.sky[2]+'。'
+ return (p.waited?'已避开预报的那阵天气。':warnings[next?.type]||'天气变化较快，请注意体力和衣物。')+' '+(bankForecast(p)||'本区后续天气预计为'+p.sky[2]+'。')
 }
 function radioPanel(){
  const target=12+Math.floor((p.seed*79.17)%76);

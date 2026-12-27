@@ -7,19 +7,27 @@ function drills(){
  const cards=Object.entries(eventInfo).filter(([k])=>k!=='powder').sort(([a],[b])=>{
   const first=['charge','flood','gust'];return (first.includes(a)?first.indexOf(a):3)-(first.includes(b)?first.indexOf(b):3)
  }).map(([key,[name,,i]])=>`<button data-test="${key}"><strong>${name}</strong><small>${chapters[i][0]}</small></button>`).join('');
- showModal('V14.1　/　独立演练不影响山程存档','险情演练',`
+ showModal('V18　/　独立演练不影响山程存档','险情演练',`
+ <div class="wildPair">
+ <button data-test="sea"><strong>石海寻路</strong><small>九层石海 · 自由行走</small></button>
+ <button data-test="front"><strong>风雪过境</strong><small>山脊 · 一分钟天气变化</small></button></div>
  <div class="seasonPair newRuns">
  <button class="baseDrill" data-test="radio">${glyph('signal')}<span><strong>风雪搜救</strong><small>调谐信号，争取时间</small></span></button>
- <button class="baseDrill snowWalk" data-test="alone">${glyph('feet')}<span><strong>独行回声</strong><small>天黑前，身后传来脚步</small></span></button></div>
- <button class="baseDrill seaWalk" data-test="sea"><svg><use href="#atlas"/></svg><span><strong>石海寻路</strong><small>岩块和险情每局变化，自己找路穿过双岩</small></span></button>
+ <button class="baseDrill snowWalk" data-test="alone">${glyph('feet')}<span><strong>独行回声</strong><small>冷杉林 · 建议开启声音</small></span></button></div>
  <div class="seasonPair"><button class="baseDrill snowWalk" data-test="powder">${glyph('feet')} <span><strong>雪地留痕</strong><small>新雪渐深，脚步渐沉</small></span></button>
  <button class="baseDrill" data-test="base">${glyph('tent')} <span><strong>雪地营地</strong><small>选址、加固帐篷，留意阵风</small></span></button></div>
  <div class="drillGrid">${cards}</div>`,[['历史复盘',()=>historyPage(drills)],['返回开场',home,'secondary']],home);
  panel.classList.add('drillPanel');
  panel.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>beginDrill(b.dataset.test))
 }
-function beginDrill(type){lesson=type;launch(type==='alone'||type==='radio'?8:type==='base'||type==='sea'?10:eventInfo[type][2])}
+function beginDrill(type){lesson=type;launch(type==='front'?13:type==='alone'||type==='radio'?8:type==='base'||type==='sea'?10:eventInfo[type][2])}
 function primeDrill(a,type){
+ a.fixedSky=!['front','sea'].includes(type);
+ if(type==='front'){
+  a.skyDemo=true;a.z=a.best=68;a.x=a.g.trail(a.z);a.y=a.g.soleHeight(a.x,a.z)+1.65;
+  a.auto=false;a.plan=[];a.cache=null;a.species=0;a.sky=['薄云','薄云','薄云'];
+  a.yaw=.25;a.pitch=-.025;a.surfaceSnow=.14;a.climate();return
+ }
  if(type==='radio'||type==='alone'){
   a.plan=[];a.species=0;a.cache=null;a.auto=type==='alone';a.taleAt=56;
   a.z=a.best=52;a.x=a.g.trail(a.z);a.y=a.g.soleHeight(a.x,a.z)+1.65;
@@ -32,7 +40,7 @@ function primeDrill(a,type){
   a.sea.entered=true;a.z=a.best=36;a.x=1.1;a.yaw=0;a.pitch=.035;
   a.y=a.g.soleHeight(a.x,a.z)+1.65;a.auto=false;a.species=0;
   a.plan=rollEvents(pools[10],randSource(a.eventSeed),a.hard,true);
-  a.sky[0]='薄云';a.climate();a.startEnergy=a.batt;
+  a.sky[0]='薄云';a.surfaceSnow=.53;a.climate();a.snow=a.surfaceSnow;a.startEnergy=a.batt;
   return
  }
  const base=type==='base';
@@ -71,6 +79,10 @@ function primeDrill(a,type){
  }
 }
 function pauseLesson(){
+ if(lesson==='front'){
+  showModal('演练已暂停','风雪过境','<p>山脊上有一道云带。可以留在原地，或走一段再回头看。天气随时间变化。</p>',
+   [['继续演练',resume,'primary'],['重新演练',()=>beginDrill('front')],['其他演练',drills],['返回开场',home]],resume);return
+ }
  if(lesson==='alone'||lesson==='radio'){
   showModal('演练已暂停','独行回声',mindStrip(p)+'<p>压力会随着黑暗、失温和险情上升。留意脚步声和呼吸的变化。</p>',
    [['继续演练',resume,'primary'],['状态与求援',fieldMenu],['其他演练',drills],['返回开场',home]],resume);return
@@ -78,7 +90,7 @@ function pauseLesson(){
  if(lesson==='sea'){
   showModal('演练已暂停','石海寻路',
    `<p>拖动画面调整朝向，点「直行」或用摇杆移动。寻找远处两根高岩柱之间的缺口。可以踩过矮岩，巨石得绕开。</p>
-   <p>持续偏离山梁或兜圈可能迷失。回望雪地足迹，或消耗 5% 电量辨认大致方位。白毛风期间定位失效。</p>
+   <p>罗盘消耗 5% 电量，仅显示当前朝向。白毛风期间罗盘失效。</p>
    <p class="notice">虚构地形，不能作为现实导航依据。演练不会改动山程存档。</p>`,
    [['继续演练',resume,'primary'],['换一片石海',()=>beginDrill('sea')],['其他演练',drills],['返回开场',home]],resume);
   return
@@ -91,6 +103,7 @@ function pauseLesson(){
 function lessonDone(a,type){
  if(a.result||a.z>=a.end)return true;
  if(type==='alone'||type==='radio')return a.t>=35&&!a.afterTale;
+ if(type==='front')return a.t>=64;
  if(type==='sea')return a.sea.cleared;
  if(type==='base')return false;
  if(type==='powder')return a.t>=44;
@@ -102,18 +115,23 @@ function lessonDone(a,type){
 function debrief(){
  active=false;
  const type=lesson,base=type==='base',q=eventInfo[type];
+ if(type==='front'){
+  showModal('天气演练　/　复盘',p.result?'演练中止':'山脊上的一分钟',
+   `<p>最低气温 ${p.tempMin}°C　最大风速 ${p.windMax} m/s</p><p>云带移动时，风先变强，接着能见度降低。天空放晴后，地面的积雪和衣物的湿度依然会影响行走。</p><p class="notice">本演练压缩了时间，不能用来推算实际天气。</p>`,
+   [['再来一次',()=>beginDrill('front'),'primary'],['其他演练',drills],['返回开场',home]],drills);return
+ }
  if(type==='alone'||type==='radio'){
   const r=reportFor(p.result?'fail':'live',p,{title:'独行回声',advice:'压力越高，快跑时消耗的平衡越多。回看刚才的决定。'});
   showModal('独立演练　/　结束','脚步声停了',mindStrip(p)+'<p>天色越暗，山里的风声就越像脚步。</p>',
    [['查看记录',()=>reportPage(r,drills,'其他演练'),'primary'],['再试一次',()=>beginDrill(type)],['其他演练',drills]],home);return
  }
  if(type==='sea'){
-  const end=p.sea.cleared?'穿过双岩':({lost:'迷失在石海',time:'暴露时间过长',fall:'从坡缘滑落',injury:'生命耗尽',hurt:'跌伤加重',cold:'严重失温',dry:'水分耗尽',hunger:'饥饿难行'})[p.result]||'提前收营';
+  const end=p.sea.cleared?'穿过双岩':({time:'暴露时间过长',fall:'从坡缘滑落',injury:'生命耗尽',hurt:'跌伤加重',cold:'严重失温',dry:'水分耗尽',hunger:'饥饿难行'})[p.result]||'提前收营';
   const seconds=Math.floor(p.t);
   showModal('演练复盘　/　九层石海',end,
-   `<p>用时 ${Math.floor(seconds/60)} 分 ${seconds%60} 秒，行走约 ${Math.round(p.sea.walk)} 米。途中 ${p.sea.turns} 次失去方向，遇到 ${p.incidents} 次突发事件。</p>
+   `<p>用时 ${Math.floor(seconds/60)} 分 ${seconds%60} 秒，行走约 ${Math.round(p.sea.walk)} 米。重返走过的位置 ${p.sea.returns||0} 次，横移与折返多走约 ${Math.round(p.sea.extra||0)} 米。</p>
    <p class="fact">生命 ${p.health}　体力 ${Math.ceil(p.stamina)}　保暖 ${Math.ceil(p.heat)}　电量 ${Math.ceil(p.batt)}%</p>
-   <p>反复折返会让相似的岩块越来越难辨认。风雪覆盖足迹后，靠原路找回方向也更困难。</p>
+   <p>${p.sea.inBasin?"你走进过侧沟，那里比山梁更容易积雾。":""}新雪会覆盖旧痕，眼前的脚印也可能早于你到达这里。</p>
    <p class="notice">距离及地形均为虚构。现实中禁止擅自穿越鳌太线。</p>`,
    [['换一片石海',()=>beginDrill('sea'),'primary'],['其他演练',drills],['返回开场',home]],drills);
   return
@@ -130,19 +148,19 @@ function debrief(){
  [['再来一次',()=>beginDrill(type),'primary'],['其他演练',drills],['返回开场',home]],drills)
 }
 function liveStatus(){
- const action=p.canAct?'阅读告示':cautionLabel(p)||(localPack(p)&&!p.episode&&!p.bull?'取回物资':nearby(p)?'查看遗留物':'');
+ const action=p.canAct?'阅读告示':cautionLabel(p)||(localPack(p)&&!p.episode&&!p.bull?'取回物资':nearby(p)?'查看遗留物':clueAction(p));
  $('interact').hidden=!action;
  if(action)hudText('interact',action);
  const alert=$('incident');
- const disoriented=inSea(p)&&p.sea.doubt>=.32&&!p.safety&&p.impact<=0;
- const text=p.impact>0?p.lastHit+'　生命 −'+p.healthLoss:p.safety||(disoriented?fieldWarning(p):'');
+ const quiet=!lesson&&!p.hold&&p.episode&&['mist','sun','rain','ice','gust','squall'].includes(p.episode.type)&&!p.episode.responded;
+ const text=p.impact>0?p.lastHit+'　生命 −'+p.healthLoss:quiet?'':p.safety;
  alert.hidden=!text;
  if(text){
   const e=p.episode;
   alert.classList.toggle('hurt',p.impact>0);
   alert.querySelector('strong').textContent=text;
-  const progress=disoriented?p.sea.doubt:p.bull?.phase==='warn'?1-p.bull.t/2.25:e?.duration?1-e.t/e.duration:p.blind?p.blind/32:0;
-  alert.querySelector('span').textContent=p.retreat>0?'后撤中':p.canShuffle?(inSea(p)&&p.sea.bump>p.t&&p.speed<.01?'巨岩挡路':p.speed>.01?'挪步中':'可挪步')+' · '+Math.ceil(p.hold)+' 秒':'';
+  const progress=p.bull?.phase==='warn'?1-p.bull.t/2.25:e?.duration?1-e.t/e.duration:p.blind?p.blind/32:0;
+  alert.querySelector('span').textContent=p.retreat>0?'后撤中':p.canShuffle?(p.speed>.01?'挪步中':'可挪步')+' · '+Math.ceil(p.hold)+' 秒':'';
   alert.querySelector('i').style.transform='scaleX('+clamp(progress)+')';
   $('dispatch').hidden=$('threat').hidden=true
  }
@@ -168,10 +186,13 @@ function syncObjects(){
  engine.surface(p.glass,p.flood);
  const motion=typeof weakMotion!=='undefined'&&weakMotion?.22:1;
  engine.elements(p.rain,p.swipe?mix(-Math.sin(p.windAngle),Math.sign(p.swipe),Math.abs(p.swipe)):-Math.sin(p.windAngle),motion,(p.episode?.origin||0)+8.8);
- engine.tracksBegin();
- for(const [x,z,yaw,side,fill,d] of p.steps){
-  engine.track(x,z,yaw,side,d*limit((.88-(p.snowFill-fill))*1.56))
- }
+ const mass=p.bank;
+ if(mass&&Math.abs(mass.dist)<186)engine.airmass(mass.x,mass.z,mass.dist,mass.force*(p.air>3&&mass.mode!==2?-1:1));
+ else engine.airmass(0,0,0,0);
+ snowTraces(p,engine);
+ const clue=p.clue;
+ if(clue)engine.evidence(clue.id,clue.x,clue.z,p.t-clue.origin);
+ else engine.evidence(0,0,0,0);
  if(c&&!c.used)engine.parcel(c.id,c.x,c.z);else engine.parcel(0,0,0);
  scene.style.filter=p.eyes>.01?'blur('+Math.round(p.eyes*9)+'px) contrast('+(1-.63*p.eyes)+')':''
 }

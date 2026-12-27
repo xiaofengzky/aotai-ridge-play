@@ -151,7 +151,9 @@ function campWeather(a,minutes){
   const f=q.loads++*.44+a.seed+1.38*a.campSerial;
   const angle=q.angle+Math.sin(f*.83)*.93;
   const surge=['gust','squall','hail'].includes(danger)?(danger==='squall'?10:6):0;
-  const speed=Math.max(1,q.speed+1.5+Math.sin(f)*3.9+Math.sin(f*2.4)*2.35+surge*limit((n+5)/15));
+  const bank=bankAt(a,(n+5-minutes)*.72);
+  const swell=bank?bank.wind-(a.bank?.wind||0):0;
+  const speed=Math.max(1,q.speed+swell+1.5+Math.sin(f)*3.9+Math.sin(f*2.4)*2.35+surge*limit((n+5)/15));
   const w=windStress(a,q.axis,q.brace,angle,speed);
   max=Math.max(w.ratio,max);wind=Math.max(wind,w.wind)
   a.windShift=wrap(a.windShift+wrap(angle-a.windAngle));a.windAngle=angle;a.wind=speed;

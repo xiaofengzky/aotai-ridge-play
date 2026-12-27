@@ -51,7 +51,7 @@ in vec2 uv;
 out vec4 frag;
 uniform sampler2D surface,depthMap,horizon,letters,river;
 uniform vec3 marker,notice,belt,water;
-uniform vec4 climate,sun,groundState;
+uniform vec4 climate,sun,groundState,cloudBank;
 uniform vec4 hoof[3],sole[32];
 uniform vec2 tread[32];
 const vec3 lightDir=vec3(.47,.55,.69);
@@ -268,6 +268,31 @@ vec3 surfaceColor(vec3 c,vec3 a,vec3 ray,float d,int mat,int info){
  }
  return c;
 }
+
+// Integrate a shallow bank between the eye and the first visible surface.
+// The lower edge drifts across the hills, the upper edge curls against the sky.
+vec3 throughCloud(vec3 c,vec3 ray,float dist){
+ vec2 axis=cloudBank.xy,sideways=vec2(axis.y,-axis.x);
+ float b=cloudBank.z,alignRay=dot(ray.xz,axis);
+ float reach=min(132.,dist);
+ float tail=b-alignRay*reach;
+ float crossDist=(tail*b<0.)?0.:min(abs(b),abs(tail));
+ if(crossDist>48.||alignRay*b<0.&&abs(b)>42.)return c;
+ float along=abs(alignRay)<.07?reach:clamp(b/alignRay,8.,max(8.,reach));
+ vec3 samplePos=eye+ray*along;
+ vec2 u=vec2(dot(samplePos.xz,sideways)*.037+t*.031,(samplePos.y-eye.y)*.061-t*.044);
+ float eddy=ns(u);
+ float mist=eddy*.63+ns(u*2.6+vec2(.03*t,eddy))*.27+ns(u*6.1-t*.016)*.10;
+ float height=ray.y*along;
+ float feather=sm((44.-crossDist+18.*(mist-.5))*.039);
+ float head=sm((34.-height+28.*(mist-.5))*.047);
+ float weight=abs(cloudBank.w)*feather*head*sm((reach-7.)*.036);
+ vec3 tint=cloudBank.w>0.?vec3(195,211,219):vec3(116,140,161);
+ vec3 shade=tint*(.77+.33*mist-.16*sat(height*.048));
+ float curtain=ns(vec2(u.x*46.+height*.15-t*.24,u.y*.26+t*.5));
+ shade+=vec3(12,17,19)*(curtain-.5)*sat(1.-height*.08);
+ return mix(c,shade,.91*weight);
+}
 void main(){
  vec2 viewPos=uv*2.-1.;
  vec3 ray=basis*vec3(viewPos*lens,1.);
@@ -299,6 +324,7 @@ void main(){
   float f=fog*d;
   c=mix(c,haze,1.-(1.-veil)/(1.+f+f*f*.72));
  }
+ if(cloudBank.w!=0.&&d>7.)c=throughCloud(c,ray,d);
  c=mix(c,haze,seam*sm((d-5.)*.057));
  if(area>=0&&twilight>.01){
   float glow=sat(dot(normalize(ray),vec3(.61,.16,.775)));

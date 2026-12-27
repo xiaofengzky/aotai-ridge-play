@@ -113,6 +113,7 @@ const ridgeDisplay=(()=>{
    gl.uniform3fv(u.marker,params.subarray(12,15));gl.uniform3fv(u.notice,params.subarray(15,18));
    gl.uniform3fv(u.belt,params.subarray(18,21));gl.uniform3fv(u.water,params.subarray(21,24));
    gl.uniform4fv(u.groundState,params.subarray(24,28));
+   gl.uniform4fv(u.cloudBank,params.subarray(28,32));
    gl.uniform4f(u.climate,fog,cloud,night,snow);gl.uniform4f(u.sun,lamp,wind,time,args[15]||0);
    if(params[26])gl.uniform4fv(u.hoof,new Float32Array(buf,g.hoofMap(),12));
    if(params[25]){
@@ -195,6 +196,10 @@ const ridgeDisplay=(()=>{
      resume()
     },mode===i?'primary':'secondary']
    });
+   if(typeof toggleImmersion==='function'){
+    const lean=$('hud').classList.contains('minimal');
+    options.push([lean?'恢复完整界面':'精简界面 · 只显示危急状态和操作',()=>{toggleImmersion();resume()},'secondary'])
+   }
    panel.classList.remove('journal','shop','bagPanel','drillPanel','campPanel','atlasPanel');
    modal('画质设置　/　'+current,'画面清晰度','<p>高清适合日常行走。超清能看清更多岩纹、枝叶和动物细节，耗电更高。如果转身时卡顿，可以切换到流畅。</p><p class="notice">下方为当前屏幕的场景渲染分辨率。雾、风雪和雪盲仍会影响视野。</p>',options,resume,true)
   };

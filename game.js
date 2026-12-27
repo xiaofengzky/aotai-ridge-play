@@ -97,7 +97,7 @@ function sync(){
 for(let b of document.querySelectorAll('[data-hard]'))b.onclick=()=>{if(!loading){hard=b.dataset.hard==='1';sync()}};
 async function getEngine(){
  if(engine)return;
- const bytes=await fetch('mountain.wasm?v=14').then(r=>r.arrayBuffer());
+ const bytes=await fetch('mountain.wasm?v=18').then(r=>r.arrayBuffer());
  const loaded=await WebAssembly.instantiate(bytes,{});engine=loaded.instance.exports;wasmModule=loaded.module;
  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=512;
  let c=canvas.getContext('2d');c.font='bold 106px serif';c.textBaseline='middle';c.textAlign='center';
@@ -172,12 +172,9 @@ async function launch(i,restore=false){
   if(detour)notify(restore?'已恢复下撤进度。':'跟随接应队下撤，目标是橙色帐篷。',4);
   else if(!lesson){
    preload(i+1);
-   if(inSea(p))notify('石海中需要自行找路。拖动转向，穿过双岩。',5)
   }
   else if(lesson==='radio')searchUI(startSearch(p),drills);
-  else if(lesson==='alone')notify('天色渐暗。听听脚下的声音。',3);
-  else if(lesson==='sea')notify('拖动转向，自己找缺口，穿过远处的双岩。',6);
-  else if(lesson==='base')notify('收下眼前的气罐，点帐篷勘察营位。留意休整时的阵风。',6)
+  else if(lesson==='base')notify('点击帐篷勘察营位。留意休整时的阵风。',5)
  }catch(err){
   console.error(err);const again=lesson,route=detour,retryBook=book;loading=false;curtain.hidden=true;home();
   showModal('载入异常','未能载入山景','<p>请检查网络或换用支持 WebAssembly 的新版浏览器。之前的存档仍会保留。</p>',[['重新载入',()=>{book=retryBook;detour=route;return again?beginDrill(again):launch(i,restore)},'primary'],['返回',home]],home)
@@ -192,7 +189,8 @@ function help(back=active?pause:endModal){
  <p><b>H 状态与求援</b>　主线或下撤时可从暂停菜单进入。夜晚、强风、疲惫会增加压力，紧张时更容易失衡。途中可能遇见独行剧情。模拟搜救会按当前电量、体温和天气展开，只在浏览器内发生。结局后可回到分支前。开场「险情演练」可查看最近 8 份复盘。</p>
  <p><b>G 行进</b>　有路时可自动行进，摇杆或 WASD 随时接管。村口需阅读告示。打开背包或图鉴会暂停模拟。</p>
  <p><b>等待时挪步</b>　避让险情时可以用摇杆或 WASD 小幅挪动，也能点「挪步」沿视线缓行。转头不减速。倒计时结束后自动挪步会停下，持续按住方向会逐渐恢复步速。挪步仍可能遇险。</p>
- <p><b>九层石海</b>　路迹消失后，拖动转向，点「直行」沿视线前进。低石可踩，大岩需绕。穿过两根高耸的岩柱就能离开。定位只提示大致方位，每次耗电 5%。持续兜圈、远离山梁或走回头路会迷失，风雪和山雾会加重风险。重试时岩块和险情会变化，读档保留原状。</p>
+ <p><b>九层石海</b>　在石海中，拖动转向，「直行」沿视线移动。大岩块会挡路。Q 或「罗盘」消耗 5% 电量，短暂显示虚构的朝向，白毛风中失效。演练中可尝试穿过两座岩柱之间的鞍口。</p>
+ <p><b>自由观察</b>　途中可停下来听、转身查看，也可以径直走过。靠近并看向遗留物时可以按 E 或轻点「细看」。点击右上角的喇叭开启环境音。站在原地，天气也在变化。</p>
  <p><b>负重和磨损</b>　低头查看落脚处。快速踩过岩缝可能滑动，积雪会盖住凹陷。冻雨使衣服结冰变重。打开背包管理负重和修补装备，暂存物资可在离开本段前取回。</p>
  <p><b>R 背包　F 外套　L 头灯　Q 定位</b><br>长途行走会持续消耗饱腹、水分和热量。出发前用模拟资金购买物资，途中无法购买。抓绒、帽子和防滑靴自动生效。炉火热饮在村内预制，禁止野外生火。</p>
  <p><b>M 下撤地图</b>　点左上角地图查看山程。主线下撤会带上原有背包和伤势，途中需要与队员汇合。下撤后可以回看结局或回到决定前。首页可单独试走三段，演练不改动存档。</p>
@@ -270,7 +268,7 @@ function pause(){
  if(lesson){pauseLesson();return}
  save();
  showModal((isPick(book)?'选点行走':'主线行走')+'　/　'+isHard(),p.info[0],`
- <p>${p.clock}　·　${isPick(book)?'本次':'全程'} ${Math.floor(100*runRatio(p.i,p.best))}%</p>${mindStrip(p)}
+ <p>${p.clock}${inSea(p)?'':'　·　'+(isPick(book)?'本次':'全程')+' '+Math.floor(100*runRatio(p.i,p.best))+'%'}</p>${mindStrip(p)}
  <p>初始预算 ¥${book.budget}　·　剩余 ¥${book.budget-book.spent}</p>
  <p class="notice">${canSave?'进度已保存到这个浏览器。':'浏览器不允许本地存档，请保持页面打开。'}</p>`,
  [['继续行进',resume,'primary'],['状态与求援',fieldMenu,'secondary sosLink'],['存档与选点',()=>checkpoints(pause,true)],['下撤地图',()=>openAtlas(undefined,pause)],['山野图鉴',()=>journal(pause)],['操作指南',()=>help(pause)],['实景与模拟',()=>about(pause)],['回到检查点',()=>restart(pause)],[isPick(book)?'重新选点':'重新备装',()=>isPick(book)?checkpoints(pause):reset(pause)],[canSave?'保存并退出':'返回开场',hold]],resume)
@@ -293,7 +291,6 @@ function summary(){
 }
 function failure(){
  const codes={injury:['生命耗尽','最后一次受伤源于'+p.lastHit+'。受伤会累积，背包中的应急包能恢复部分生命。'],dry:['水分耗尽','缺水使队伍无法继续。饮水和热饮都能恢复水分。'],hunger:['饥饿难行','没有足够能量维持体力，队伍中止行动。留意背包中的口粮。'],ban:['村口劝返','你把过去的游记当成通行许可。村口的告示已经写得很清楚，禁止擅自穿越鳌太线。'],hurt:['跌伤后无法继续','两次失去平衡，队伍不得不停下。留意阵风、体力和湿滑地面一起造成的影响。'],lost:['与队伍失散','你离开了模拟搜索范围。雾里看不到来处，队伍不得不回头找你。'],fall:['从山坡滑坠','强风或偏离重心的步伐让你滑出了稳定地面。队伍里又多了一名需要帮助的人。'],cold:['严重失温','手指已经难以操作装备。风、湿衣和暴露时间共同加重了热量流失。'],time:['暴露时间过长','队伍错过接应。留在页面时，风雪不会停止，长时间离开请先暂停。']};
- if(inSea(p))codes.lost=['迷失在石海','反复经过相似的乱石，来时的山梁已经认不出来了。下次可以在偏离时停步，回看脚印，再判断方向。'];
  const [title,desc]=codes[p.result];book.fails++;book.snap=null;persist();
  const report=reportFor('fail',p,{title,advice:desc});
  const show=()=>{
@@ -305,6 +302,7 @@ function interact(){
  if(cautionLabel(p)){respond(p);updateHud();return}
  if(localPack(p)&&!p.episode&&!p.bull){notify(retrieve(p));save();return}
  if(nearby(p)){inspectCache();return}
+ if(clueAction(p)){openTale(p.clue.k);return}
  if(!p.canAct||p.decision)return;
  const [title,q,yes,no,note]=p.info.slice(7);
  const choose=right=>{
@@ -455,7 +453,7 @@ function soundTick(){
   const side=Math.sin(p.windAngle-p.yaw);
   if(p.high&&p.wind>7)pulse(620+p.wind*18,1.28,.14+p.gust*.11,false,side*.81);
   else if(!p.high&&p.i>0)pulse(2760,.66,.058,false,.71*side);
-  if(p.stress>61||lesson==='alone'){pulse(725,.31,.13,false,-.76,.47);pulse(1240,.19,.064,false,-.81,.61)}
+  if(p.stress>72&&lesson!=='alone'&&p.clue?.k!=='echo'){pulse(725,.31,.13,false,-.76,.47);pulse(1240,.19,.064,false,-.81,.61)}
   p.nextRustle=p.t+3.5+Math.random()*4
  }
 }
@@ -463,6 +461,7 @@ function hudText(id,text){let label=$(id).querySelector('span');if(label.textCon
 let signalTime=0,rumbleTime=0;
 function nature(){
  if(!audio||!ambient||paused)return;
+ localSound(p);
  const bull=p.bull;
  if(bull?.phase==='warn'){
   const scrape=Math.floor((bull.t-.48)*2.1+.34);
@@ -475,7 +474,7 @@ function nature(){
  }
  if(p.t>signalTime||p.bull?.phase==='rush'&&signalTime-p.t>.19){
   if(p.bull?.phase==='rush'||p.tumble){pulse(164,.15,.36,true);pulse(430,.23,.4);signalTime=p.t+(p.bull?.phase==='rush'?.18:.33)}
-  else if(p.safeToWait){let tone=[0,105,1540,1930,380,2360][p.species];pulse(tone,.48,.14,true);signalTime=p.t+1.67}
+  else if(p.safeToWait){let tone=[0,105,1540,1930,380,2360][p.species];pulse(tone,.48,.14,true,.83*Math.sin(Math.atan2((p.bull?.x??p.g.trail(p.wildZ))-p.x,p.wildZ-p.z)-p.yaw));signalTime=p.t+1.67}
   else if(!p.high&&!p.storm){pulse(1270,.3,.042,true);signalTime=p.t+7.3}
   else if(p.hail>.2){pulse(2330,.08,.37);signalTime=p.t+.18}
  }
@@ -484,12 +483,13 @@ function nature(){
 function updateHud(){
  $('vital').classList.toggle('snowLit',p.snow>.18||p.out>.12||p.eyes>.04);
  const ratio=detour?p.best/p.end:runRatio(p.i,p.best);
- set('sector',detour?'下撤 '+Math.floor(100*ratio)+'%':lesson?'演练':(isPick(book)?'选点 ':'')+Math.floor(100*ratio)+'%');set('watch',p.clock);
+ $('bar').hidden=inSea(p);
+ set('sector',detour?'下撤 '+Math.floor(100*ratio)+'%':lesson?'演练':inSea(p)?'山程':(isPick(book)?'选点 ':'')+Math.floor(100*ratio)+'%');set('watch',p.clock);
  set('mission',detour?p.node[0]:p.info[0]);set('air',p.air+'°C');set('gust',Math.round(p.wind)+' m/s');set('batt',Math.ceil(p.batt)+'%');
  $('batt').style.color=p.batt<18?'#ff9d72':'';
  $('bar').firstElementChild.style.transform='scaleX('+ratio+')';
  const field=inSea(p),cruise=p.auto||!!p.shuffleAuto;
- set('hint',p.weather+(p.stress>=55?' · '+mindState(p):'')+(p.rime>.2?" · 结冰":"")+(p.canShuffle?' · 可缓慢挪步':p.shuffleLatch?' · 正在恢复步速':(field?(p.auto?' · 直行中':' · 自主寻路'):p.auto?'　·　自动行进中':'')));
+ set('hint',p.weather+(p.stress>=55?' · '+mindState(p):'')+(p.rime>.2?" · 结冰":"")+(p.canShuffle?' · 可缓慢挪步':p.shuffleLatch?' · 正在恢复步速':(field?(p.auto?' · 直行中':''):p.auto?'　·　自动行进中':'')));
  $('go').title=p.canShuffle?'缓慢挪步或停步':field?'直行或停步':'自动行进或停步';
  for(let id of ['health','heat','steady','stamina','dry','full','drink']){
   let e=$(id==='health'?'healthStrip':id==='full'?'fullness':id),val=limit(Math.ceil(id==='dry'?(1-p.wet)*100:p[id]),100);
@@ -507,13 +507,15 @@ function updateHud(){
  }
  icon('go',cruise?'pause':'play');hudText('go',cruise?'停步':p.canShuffle?'挪步':field?'直行':'行进');
  hudText('shell',!p.bag.shell?'无外套':p.shell?'已穿戴':'穿外套');$('shell').disabled=!p.bag.shell;
- hudText('scan',p.scan>0?'定位 '+Math.ceil(p.scan):'定位');
+ const instrument=field?'罗盘':'定位';
+ hudText('scan',p.scan>0?instrument+' '+Math.ceil(p.scan):instrument);
+ $('scan').title=field?'查看模拟朝向 · 5% 电量':'短时搜索信标';
  liveStatus();
  let marker=$('marker');marker.hidden=p.out>.28||p.eyes>.25||p.scan<=0||p.canAct;
  marker.classList.toggle('bearing',field);
  if(!marker.hidden&&field){
   marker.style.left='50%';marker.style.top='28%';
-  marker.querySelector('b').textContent=saddleHint(p)
+  marker.querySelector('b').textContent=bearing(p)
  }else if(!marker.hidden){
   const d=wrap(p.aim(9)-p.yaw);
   let m=Math.max(.12,52/innerWidth);
@@ -596,6 +598,12 @@ function draw(){
  snowfield();elementsFX();
 }
 let lastHud=0,prevDraw=0;
+const quietKey='qinling.minimal';
+function toggleImmersion(){
+ const on=$('hud').classList.toggle('minimal');
+ try{localStorage.setItem(quietKey,on?'1':'0')}catch{}
+}
+try{if(localStorage.getItem(quietKey)==='1')$('hud').classList.add('minimal')}catch{}
 ridgeDisplay.controls();
 function loop(now){
  requestAnimationFrame(loop);
