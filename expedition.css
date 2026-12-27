@@ -1,0 +1,83 @@
+.surveyView,.gearDesk{--soft:#c0d1d5;--edge:#a1c1c638;--status:#99f0ce;line-height:1.48}
+.surveyView.windWarning{--status:#ffcb78}
+.surveyView.blockedSite{--status:#ff9f83}
+.terrainReview{display:grid;grid-template-columns:minmax(0,1fr) 155px;gap:18px;align-items:center}
+.slopeMap{display:block;width:100%;height:auto;stroke:none;aspect-ratio:372/204;border-radius:10px;background:radial-gradient(ellipse at 58% 58%,#36544d,#18353a 76%);border:1px solid var(--edge)}
+.weatherRead{display:grid;align-items:center;gap:6px}
+.weatherRead span,.tension,.campTools{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.weatherRead span{font-size:14px;color:var(--soft)}
+.weatherRead b{font-variant-numeric:tabular-nums;color:#f0f7f7;font-weight:550}
+.tension{margin:17px 0 8px;color:var(--status)}
+.tension span{font-size:14px;white-space:nowrap}
+.tensionBar,.fixRow span{height:6px;background:#e6ebeb20;overflow:hidden;border-radius:9px}
+.tensionBar i,.fixRow i{display:block;height:100%;background:var(--status);border-radius:6px;transition:width .25s}
+.campTools{margin:18px 0 0}
+.campTools button,.fixRow button,.stashList button,.massLink{background:#34515e6b;border:1px solid #c8e6ff45;border-radius:9px;padding:9px 11px;min-height:44px;font-size:15px;line-height:1.42}
+.campTools button{flex:1}
+.campTools svg{width:21px;height:21px}
+.campTools button[aria-pressed=true]{border-color:#83ddbf;background:#2f6253;color:#caffed}
+#text p.surveyHint,.gearDesk p{font-size:14px;color:var(--soft);line-height:1.65;margin:12px 0 4px}
+.fixLink{font-size:15px;color:#ffca98;padding:7px 0;min-height:36px;margin:auto}
+.massLink{width:100%;margin:10px 0;color:#ffe2b4}
+.fixRow{display:grid;grid-template-columns:auto 1fr 42px 72px;align-items:center;gap:12px;margin:10px 0;font-size:15px}
+.fixRow em{font-style:normal;text-align:right;color:var(--soft)}
+.fixRow button:disabled{opacity:.4;cursor:default}
+.stashList{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:12px}
+.stashList button{flex-direction:column;gap:0}
+.stashList small{color:var(--soft)}
+#text .gearDesk .shelterNote{color:#ffc58e;margin:11px 0}
+.gearDesk h4{margin-top:15px}
+.flysheet{position:relative;overflow:hidden;border-radius:9px;margin-bottom:11px;background:#1b353f;aspect-ratio:3.55}
+.flysheet svg,.flysheet canvas{position:absolute;inset:0;width:100%;height:100%}
+.flysheet svg{stroke:none;fill:none}
+.flysheet div{position:absolute;background:#081822c7;color:#fff2d7;bottom:6px;left:50%;transform:translateX(-50%);border-radius:7px;font-size:14px;padding:5px 10px;white-space:nowrap}
+.canopy{transform-origin:50% 0;animation:flyBeat var(--gust) ease-in-out infinite}
+@keyframes flyBeat{20%,78%{transform:scale(1.012,1.015) skewX(-1.5deg)}43%{transform:scale(.994,1.023)}}
+@media(prefers-reduced-motion:reduce){.canopy{animation:none}}
+#panel.campPanel:has(.flysheet) article{padding-block:20px}
+.campPanel:has(.flysheet) #panelTitle{font-size:24px;margin:5px 0 10px}
+#panel.campPanel:has(.flysheet) #options{margin-top:9px}
+.campPanel:has(.flysheet) .crafts button{padding-block:9px}
+.campPanel:has(.flysheet) #text .source{margin:5px 0}
+@media(max-width:560px){
+ .terrainReview{display:block}.weatherRead{display:flex;gap:5px;justify-content:space-between;margin-top:10px}
+ .weatherRead span{display:grid;gap:1px;font-size:12px}.weatherRead b{font-size:13px}
+ .campTools button{font-size:14px;padding:7px 3px}
+ .flysheet div,.fixLink{font-size:13px}
+ .tension{font-size:16px}
+ .gearDesk p{font-size:13px}
+}
+@media(max-width:390px){
+ .weatherRead span:last-child{display:none}
+ .campTools svg{display:none}
+ .fixRow{gap:7px}.stashList button{font-size:13px;padding-inline:4px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #panel.campPanel article{padding:14px 18px}
+ .campPanel #panelTitle{font-size:22px;margin:0 0 7px}
+ .terrainReview{display:grid;grid-template-columns:minmax(0,1fr) 155px}
+ .weatherRead{display:grid}
+ .slopeMap{height:126px;max-width:100%}
+ #panel.campPanel:has(.surveyView){width:min(762px,95vw)}
+ #panel.campPanel:has(.surveyView) #type{display:none}
+ #panel.campPanel:has(.surveyView) #options{margin-top:6px;position:static;padding:0;background:none}
+ .surveyView{display:grid;grid-template-columns:1fr 1fr;column-gap:18px;align-items:center}
+ .surveyView .terrainReview{grid-area:1/1/6;grid-template-columns:1fr;gap:7px}
+ .surveyView .weatherRead{display:flex;justify-content:space-between;margin:0;gap:4px}
+ .surveyView .weatherRead span{display:grid;font-size:12px;text-align:center;gap:0}
+ .surveyView .weatherRead b{font-size:13px}
+ .surveyView .slopeMap{height:clamp(112px,38vh,176px)}
+ #text .surveyView .surveyHint{font-size:13px;line-height:1.45;margin-top:6px}
+ .campTools button{font-size:14px;padding-inline:4px;min-height:39px}.campTools svg{display:none}
+ .surveyView .tension{margin:4px 0;font-size:15px}
+ .surveyView .fixLink{padding:1px;font-size:14px}
+ .surveyView .tensionBar{height:4px}
+ .weatherRead span{display:flex;gap:2px}
+ .tension,.campTools{margin-top:9px}
+ .campPanel #options{position:sticky;bottom:0;background:#112430;padding:6px 0}
+ .flysheet{max-height:94px;margin-inline:auto}
+}
+#text .tension b{color:var(--status)}
+@media(max-width:420px){.identity span{letter-spacing:.045em;padding-left:7px;margin-left:0;font-size:11px}}
+@media(orientation:landscape) and (max-width:710px){.surveyView .weatherRead span:last-child{display:none}.campTools button{font-size:12px}.surveyView .tension span{font-size:12px}.surveyView .weatherRead b{font-size:12px}}
+@media(max-width:420px){#panel.campPanel .tension b{font-size:15px}}

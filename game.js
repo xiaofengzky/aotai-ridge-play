@@ -96,7 +96,7 @@ function sync(){
 for(let b of document.querySelectorAll('[data-hard]'))b.onclick=()=>{if(!loading){hard=b.dataset.hard==='1';sync()}};
 async function getEngine(){
  if(engine)return;
- const bytes=await fetch('mountain.wasm?v=8').then(r=>r.arrayBuffer());
+ const bytes=await fetch('mountain.wasm?v=11').then(r=>r.arrayBuffer());
  const loaded=await WebAssembly.instantiate(bytes,{});engine=loaded.instance.exports;wasmModule=loaded.module;
  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=512;
  let c=canvas.getContext('2d');c.font='bold 106px serif';c.textBaseline='middle';c.textAlign='center';
@@ -160,6 +160,7 @@ async function launch(i,restore=false){
    restoreField(p);p.climate();if(p.surfaceSnow!=null)p.snow=p.surfaceSnow
   }
   if(lesson)primeDrill(p,lesson);
+  if(p.campHistory?.open)strikeTent(p);
   observedAt=p.elapsed;spotTimers={};
   $('log').classList.toggle('dot',newFind);
   rumbleTime=signalTime=0;lastSave=p.t;prevDraw=lastHud=stepAt=beat=msgUntil=0;
@@ -174,7 +175,7 @@ async function launch(i,restore=false){
   }
   else if(lesson==='sea')notify('拖动转向，自己找缺口，穿过远处的双岩。',6);
   else if(lesson==='powder')notify('沿山脊走一段，稍后会停下让你回望。',4.1);
-  else if(lesson==='base')notify('查看眼前的物资，再点右上角的帐篷。',6)
+  else if(lesson==='base')notify('收下眼前的气罐，点帐篷勘察营位。留意休整时的阵风。',6)
  }catch(err){
   console.error(err);const again=lesson,route=detour,retryBook=book;loading=false;curtain.hidden=true;home();
   showModal('载入异常','未能载入山景','<p>请检查网络或换用支持 WebAssembly 的新版浏览器。之前的存档仍会保留。</p>',[['重新载入',()=>{book=retryBook;detour=route;return again?beginDrill(again):launch(i,restore)},'primary'],['返回',home]],home)
@@ -189,9 +190,10 @@ function help(back=active?pause:endModal){
  <p><b>G 行进</b>　有路时可自动行进，摇杆或 WASD 随时接管。村口需阅读告示。打开背包或图鉴会暂停模拟。</p>
  <p><b>等待时挪步</b>　避让险情时可以用摇杆或 WASD 小幅挪动，也能点「挪步」沿视线缓行。转头不减速。倒计时结束后自动挪步会停下，持续按住方向会逐渐恢复步速。挪步仍可能遇险。</p>
  <p><b>九层石海</b>　路迹消失后，拖动转向，点「直行」沿视线前进。低石可踩，大岩需绕。穿过两根高耸的岩柱就能离开。定位只提示大致方位，每次耗电 5%。持续兜圈、远离山梁或走回头路会迷失，风雪和山雾会加重风险。重试时岩块和险情会变化，读档保留原状。</p>
+ <p><b>负重和磨损</b>　低头查看落脚处。快速踩过岩缝可能滑动，积雪会盖住凹陷。冻雨使衣服结冰变重。打开背包管理负重和修补装备，暂存物资可在离开本段前取回。</p>
  <p><b>R 背包　F 外套　L 头灯　Q 定位</b><br>长途行走会持续消耗饱腹、水分和热量。出发前用模拟资金购买物资，途中无法购买。抓绒、帽子和防滑靴自动生效。炉火热饮在村内预制，禁止野外生火。</p>
  <p><b>M 下撤地图</b>　点左上角地图查看山程。主线下撤会带上原有背包和伤势，途中需要与队员汇合。下撤后可以回看结局或回到决定前。首页可单独试走三段，演练不改动存档。</p>
- <p><b>C 扎营　E 应对险情或查看遗留物</b><br>离开村口后，点右上角的帐篷打开营地。积雪区每消耗 10% 气量，背包里就会增加 1 份饮用水。烘衣、热饭共用气罐。小憩会推进游戏时钟，消耗饱腹和水分。调谐电台能提前了解本区的天气变化。收到风雪等预警，可以消耗饱腹和水分，等待 30 分钟错开这阵天气。</p>
+ <p><b>C 扎营　E 应对险情或查看遗留物</b><br>离开村口后，点右上角帐篷先看占地和迎风情况。旋转帐篷可调整占地，加固会消耗更多体力。休整期间风向会变，风势太大可能掀翻帐篷。积雪区每消耗 10% 气量，背包里就会增加 1 份饮用水。烘衣、热饭共用气罐。小憩会推进游戏时钟，消耗饱腹和水分。调谐电台能提前了解本区的天气变化。收到风雪等预警，可以消耗饱腹和水分，等待 30 分钟错开这阵天气。</p>
  <p>雪镜默认佩戴，可在背包里摘戴。没有防护时，白天的雪面反光会累积暴露，达到上限后可能延迟出现雪盲。强风吹雪时定位会失效。受伤损失生命，应急包可以恢复生命并处理一次跌伤。</p>
  <p>靠近路边的物品可选择查看。收集散落的残页，在营地笔记中重读。现实中切勿使用来历不明的气罐。开场的险情演练可独立重试，不影响存档。</p>
  <p>拖动视角观察周围，入镜的动物与地标会自动记进图鉴。目录中的手记会随旅程展开。山径能见度、视角和停留时间都会影响记录。</p>
@@ -294,6 +296,7 @@ function failure(){
 function interact(){
  if(!active||paused||!p)return;
  if(cautionLabel(p)){respond(p);updateHud();return}
+ if(localPack(p)&&!p.episode&&!p.bull){notify(retrieve(p));save();return}
  if(nearby(p)){inspectCache();return}
  if(peekLabel(p)){viewPrints(p);updateHud();return}
  if(!p.canAct||p.decision)return;
@@ -344,7 +347,7 @@ scene.addEventListener('contextmenu',e=>e.preventDefault());
 scene.addEventListener('pointermove',e=>{
  if(!look||look.id!==e.pointerId||paused)return;
  const k=(e.pointerType==='touch'?2.6:2.06)/Math.max(365,Math.min(innerWidth,innerHeight));
- p.yaw+=(e.clientX-look.x)*k;p.pitch=clamp(p.pitch-(e.clientY-look.y)*k,-1.27,1.15);
+ p.yaw+=(e.clientX-look.x)*k;p.pitch=clamp(p.pitch-(e.clientY-look.y)*k,-1.52,1.15);
  look.x=e.clientX;look.y=e.clientY;p.lookAt=p.t;
 });
 const pad=$('pad');
@@ -393,9 +396,15 @@ function buildSound(){
 }
 function audioChange(){
  if(!audio)return;
- let on=ambient&&!paused&&!document.hidden;
+ const inside=active&&paused&&p?.campHistory?.open;
+ let on=ambient&&(!paused||inside)&&!document.hidden;
+ const a=audio.currentTime;
+ if(inside){
+  low.setTargetAtTime(.17+p.wind*.018,a,.25);whistle.setTargetAtTime(.007*p.wind,a,.3);
+  rainGain.setTargetAtTime(p.rain*.1,a,.3)
+ }
  if(on)audio.resume().catch(()=>{});
- master.gain.setTargetAtTime(on?.77:0,audio.currentTime,.095);
+ master.gain.setTargetAtTime(on?(inside?.43:.77):0,audio.currentTime,.095);
  if(on&&!active){streamGain.setTargetAtTime(0,a,.13);foamGain.setTargetAtTime(0,a,.13);low.setTargetAtTime(.44,audio.currentTime,.16);whistle.setTargetAtTime(.062,audio.currentTime,.16);rainGain.setTargetAtTime(0,audio.currentTime,.16)}
 }
 $('sound').onclick=()=>{
@@ -453,7 +462,7 @@ function updateHud(){
  $('batt').style.color=p.batt<18?'#ff9d72':'';
  $('bar').firstElementChild.style.transform='scaleX('+ratio+')';
  const field=inSea(p),cruise=p.auto||!!p.shuffleAuto;
- set('hint',p.weather+(p.canShuffle?' · 可缓慢挪步':p.shuffleLatch?' · 正在恢复步速':(field?(p.auto?' · 直行中':' · 自主寻路'):p.auto?'　·　自动行进中':'')));
+ set('hint',p.weather+(p.rime>.2?" · 结冰":"")+(p.canShuffle?' · 可缓慢挪步':p.shuffleLatch?' · 正在恢复步速':(field?(p.auto?' · 直行中':' · 自主寻路'):p.auto?'　·　自动行进中':'')));
  $('go').title=p.canShuffle?'缓慢挪步或停步':field?'直行或停步':'自动行进或停步';
  for(let id of ['health','heat','steady','stamina','dry','full','drink']){
   let e=$(id==='health'?'healthStrip':id==='full'?'fullness':id),val=limit(Math.ceil(id==='dry'?(1-p.wet)*100:p[id]),100);
@@ -497,11 +506,11 @@ function snowfield(){
   paint.lineCap='round';
   for(let j=0;j<n;j++){
    const [x,y,k,phase]=particles[j],f=p.rain*.84+.32;
-   const X=((x+(-.116*t*k+.46*phase)*Math.cos(yaw)+Math.sin(phase+t*1.79)*.024*s-yaw*.49)%1+1)%1*w;
+   const X=((x+(p.windTravel*k+.46*phase)*Math.cos(yaw)-p.crossTravel*k*Math.sin(yaw)+Math.sin(phase+t*1.79)*.024*s-yaw*.49)%1+1)%1*w;
    const Y=((y+t*k*f+angle*.52+1)%1)*h;
    const d=k*(p.rain*14+p.gust*4+1.5);
    paint.strokeStyle='rgba(231,245,255,'+(.1+k*.46*s+.09*p.rain)+')';paint.lineWidth=.44+k*1.9*s;paint.beginPath();
-   paint.moveTo(X,Y);paint.lineTo(X-d*Math.cos(yaw)*.9,Y+d);paint.stroke();
+   paint.moveTo(X,Y);paint.lineTo(X-d*Math.sin(p.windAngle-yaw)*.9,Y+d);paint.stroke();
   }
  }
  if(p.hail>.1){
@@ -528,7 +537,7 @@ function draw(){
  if(needsResize)resize();
  const cold=clamp((37-p.heat)/34),step=Math.min(1,p.speed/1.6);
  const swing=weakMotion?0:1;
- const bob=(Math.sin(p.phase)*step*.036+Math.cos(p.t*43)*cold*.019)*swing;
+ const bob=-.12*p.footSlip*swing+(Math.sin(p.phase)*step*.036+Math.cos(p.t*43)*cold*.019)*swing;
  let pitch=p.pitch+(Math.sin(p.phase*.5)*step*.004+Math.cos(p.t*31)*cold*.008)*swing;
  let yaw=p.yaw+Math.sin(p.t*35)*cold*.009*swing;
  if(p.impact>0&&p.lastHit==='被撞倒'&&swing){
@@ -537,6 +546,7 @@ function draw(){
  }
  if(p.trackView){yaw=p.trackYaw;pitch=p.trackPitch}
  engine.animal(p.species&&!p.passed?p.species:0,p.wildZ,p.watch);
+ engine.hiker(p.phase*.5,step*swing,+p.caution,p.trackView?0:1+(p.bag.boots?2:0)+(p.shell?4:0));
  syncObjects();
  const rot=(Math.sin(p.phase*.5)*.21*step+p.gust*p.bias*(p.caution?.43:1.65)+(1-p.steady/100)*Math.sin(p.t*3.1)*1.1)*swing;
  const args=[scene.width,scene.height,lensLength(),p.x,p.y+bob,p.z,yaw,pitch,p.elapsed,p.fog,p.storm,p.dark,p.snow,Number(p.lamp),p.wind];

@@ -217,7 +217,7 @@ vec3 surfaceColor(vec3 c,vec3 a,vec3 ray,float d,int mat,int info){
    if(d<28.){
     float crack=abs(tx(u*vec2(8,9.3)+vec2(u.y*1.6,0))*.016+sin(dot(u,vec2(2.3,-5.1))+ns(u*2.)*2.3));
     float sand=tx(u*vec2(109,132)+vec2(16.*u.y,0));
-    v+=(sand*.63+sm((.105-crack)*9.5)*23.)*sat((28.-d)*.12);
+    v+=(sand*.54-sm((.103-crack)*10.)*47.)*sat((28.-d)*.12);
     v+=tx(u*vec2(264,233))*sat(1.-d*.134)*.65;
    }
    float moss=sm((tx(u*vec2(4,5))+tx(u*vec2(17,15))*.58-8.)*.072);
@@ -289,6 +289,17 @@ void main(){
  c=mix(c,gray*vec3(.68,.79,.89)+vec3(0,4,7),cloud*(mat==3?.29:.84));
  float light=lamp*sat(1.1-1.85*dot(viewPos*lens,viewPos*lens))*sat(1.-d*.037);
  c=mix(c,c*vec3(.125,.179,.244)+vec3(0,0,6.2),sat(night*(1.-light*.95)))+vec3(76,64,45)*light;
+ if(area>=0&&depth>=1.&&ray.y>.12&&night>.58&&fog<.028&&cloud<.78){
+  vec3 n=normalize(ray);
+  vec2 pos=97.*n.xz/(n.y+1.);
+  vec2 cell=floor(pos);
+  float lum=hash(cell);
+  if(lum>.946){
+   float radius=length(fract(pos)-.14-.72*vec2(hash(cell+vec2(67,0)),hash(cell+vec2(0,35))));
+   float star=sm((.112-radius)*11.)*sm((night-.58)*2.4)*sm((n.y-.13)*4.);
+   c+=vec3(188,207,235)*star*(1.-cloud)*sat(1.-fog*36.)*(.54+8.*(lum-.946));
+  }
+ }
  frag=vec4(c*(1.-dot(viewPos,viewPos)*.095)/255.,1.);
 }`;
 return {meshVS,meshFS,lightVS,lightFS};

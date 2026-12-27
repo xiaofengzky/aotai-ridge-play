@@ -17,7 +17,7 @@
 .pickGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pickGrid button,.slotLine,.resumePoint{width:100%;border:1px solid var(--line);border-radius:10px;overflow:hidden;text-align:left;justify-content:flex-start;background:#243d4b87;white-space:normal;gap:13px}
 .pickGrid button{min-height:94px;display:grid;grid-template-columns:41% 1fr;padding-right:9px}
-.regionThumb{display:block;align-self:stretch;background:#20343c url('regions.webp?v=9') no-repeat;background-size:400% 500%}
+.regionThumb{display:block;align-self:stretch;background:#20343c url('regions.webp?v=11') no-repeat;background-size:400% 500%}
 .pickGrid .regionThumb{align-self:center;aspect-ratio:1.6;width:100%;border-radius:6px;margin-left:6px}
 .startScene{border-radius:9px;overflow:hidden;margin:3px 0 14px;aspect-ratio:3.2;display:grid;align-content:center}
 .startScene .regionThumb{width:100%;aspect-ratio:1.6}

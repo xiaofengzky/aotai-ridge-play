@@ -88,7 +88,7 @@ function notebook(back=()=>campPanel(),label='返回营地'){
 function snowy(a){return a.snow>=.12||a.flakes>.24||a.i>=9&&a.i<=15&&a.i!==12}
 const craft={
  melt:['化雪制水','rain',10,'饮用水 +1'],
- dry:['烘干衣物','coat',15,'干燥 +70 · 保暖 +15'],
+ dry:['烘干衣物','coat',15,'除冰 · 干燥 +70 · 保暖 +15'],
  soup:['加热口粮','fire',10,'口粮 −1 · 饱腹 +64 · 保暖 +24'],
  rest:['扎营小憩','tent',0,'休息 20 分钟，恢复体力与平衡'],
  air:['晾晒衣物','wind',0,'晴天晾晒 15 分钟 · 干燥 +30'],
@@ -98,7 +98,7 @@ function reason(a,act){
  const [, ,cost]=craft[act];
  if(act==='melt'&&!snowy(a))return '附近没有积雪';
  if(a.fuel<cost)return '气量不足';
- if(act==='dry'&&a.wet<.005)return '衣物已干';
+ if(act==='dry'&&a.wet<.005&&a.rime<.01)return '衣物已干';
  if(act==='soup'&&!a.bag.food)return '缺少口粮';
  if(act==='air'&&(a.dark>.35||a.rain>.08||a.flakes>.1||a.storm>.32))return '天气不适合';
  if(act==='air'&&a.wet<.005)return '衣物已干';
@@ -116,17 +116,20 @@ function doCraft(a,act){
   a.bag.water=(a.bag.water||0)+1;a.melted++;
   return '饮用水 +1，已放入背包。仅扣除 10% 气量。'
  }
- if(act==='dry'){a.wet=Math.max(0,a.wet-.7);a.heat=limit(a.heat+15,100);return '衣物已烘干一轮，气量 −15%。'}
+ if(act==='dry'){a.rime=0;a.wet=Math.max(0,a.wet-.7);a.heat=limit(a.heat+15,100);return '衣物已除冰并烘干，气量 −15%。'}
  if(act==='soup'){
   a.bag.food--;a.full=limit(a.full+64,100);a.stamina=limit(a.stamina+42,100);a.heat=limit(a.heat+24,100);
   return '吃下热饭，消耗口粮一份和 10% 气量。'
  }
  if(act==='rest'||act==='air'){
-  a.minuteShift+=act==='rest'?20:15;a.rests++;a.full-=5;a.drink-=7;
+  const mins=act==='rest'?20:15;
+  a.minuteShift+=mins;a.rests++;a.full-=5;a.drink-=7;
+  const gust=campWeather(a,mins);
+  if(gust&&!a.campHistory.open)return gust+' 已消耗饱腹和水分。';
   a.stamina=limit(a.stamina+62,100);a.steady=100;a.spent=false;
   a.heat=limit(a.heat+(a.bag.liner?18:4),100);
   a.wet=Math.max(0,a.wet-(act==='air'?.3:.055));
-  return '休整结束。饱腹 −5，水分 −7，体力和平衡恢复。'
+  return '休整 '+mins+' 分钟，饱腹 −5，水分 −7。'+gust
  }
  return ''
 }
@@ -136,11 +139,14 @@ function canWait(a){
 function waitOut(a){
  if(!canWait(a))return '当前没有可避开的天气。';
  if(a.full<=8||a.drink<=10)return '饱腹和水分不足，先补给。';
- const forecast=a.plan.shift();a.waited=true;
+ a.waited=true;
  a.full-=8;a.drink-=10;a.minuteShift+=30;
+ const wind=campWeather(a,30);
+ if(wind&&!a.campHistory.open){a.waited=false;return wind+' 天气仍在逼近。'}
+ const forecast=a.plan.shift();
  a.stamina=limit(a.stamina+32,100);if(a.stamina>23)a.spent=false;
  noteEvent(a,forecast.type,'扎营等待，错开天气',0);
- return '等了 30 分钟，错开了这阵'+eventInfo[forecast.type][0]+'。饱腹 −8，水分 −10。'
+ return '等了 30 分钟，错开了这阵'+eventInfo[forecast.type][0]+'。'+wind
 }
 function weatherLine(){
  const next=p.plan[0];
@@ -172,6 +178,7 @@ function radioPanel(){
 }
 function campBlock(a){
  if(!a.i)return '离开村口后可以扎营。';
+ if(a.i===18)return '已经回到村中，无需扎营。';
  if(a.exposed||a.edgeTime>0)return '坡缘无法扎营。';
  if(a.safeToWait||a.bull)return '周围有动静，暂时无法扎营。';
  if(a.episode&&!['sun','glare','freeze'].includes(a.episode.type))return '请先应对眼前的险情。';
@@ -181,11 +188,17 @@ function campBlock(a){
 function camp(){
  if(!active||paused||p.result||lesson&&lesson!=='base'&&lesson!=='sea')return;
  let msg=campBlock(p);if(msg){notify(msg,3);return}
- p.auto=false;p.campN++;save();campPanel()
+ p.auto=p.shuffleAuto=false;p.speed=0;save();
+ surveyPanel()
 }
 function campPanel(message=''){
- const leave=()=>{save();updateHud();resume()};
+ const leave=()=>{strikeTent(p);save();updateHud();resume()};
+ if(!p.campHistory?.open){
+  showModal('营地受损　/　'+p.clock,'帐篷被掀翻了','<p>'+message+'</p><p class="notice">热量和体力受损。离开营地后可检查装备或另选位置。</p>',[['收拾装备',leave,'primary']],leave);
+  return
+ }
  showModal('模拟营地　/　'+p.info[0],'山中休整',`
+ ${tentWindow()}
  <div class="campHead">
  <div class="can">${glyph('gas')}<div><small>总气量 · 每罐 100%</small><strong>${p.fuel}%</strong><i style="--tank:${Math.min(100,p.fuel)}%"></i></div></div>
  <div class="water">${glyph('bottle')}<div><small>背包饮用水</small><strong>${p.bag.water||0} 份</strong></div></div></div>
@@ -194,11 +207,14 @@ function campPanel(message=''){
  <div class="crafts">${Object.entries(craft).map(([k,[n,id,cost,desc]])=>{
   let why=reason(p,k);return `<button data-craft="${k}" ${why?'disabled':''}><div>${glyph(id)}<b>${n}</b>${cost?'<i>−'+cost+'%</i>':''}</div><small>${why||desc}</small></button>`
  }).join('')}</div>
+ <button class="fixLink" id="fixGear">修补装备 · 剩余材料 ${p.parts} 份　›</button>
  <p class="source">仅模拟资源消耗。现实中请遵守禁火规定，切勿使用捡来的气罐，切勿在帐篷内用火或用炉具烤衣。</p>`,[['收营出发',leave,'primary'],detour?['下撤地图',()=>openAtlas(detour.id,()=>campPanel())]:lesson?['结束演练',debrief]:['营地笔记 · '+p.journal.length+'/5',()=>notebook()]],leave);
  panel.classList.add('campPanel');
+ $('fixGear').onclick=()=>gearDesk(()=>campPanel(),'',true);
+ throughDoor();
  const stamp=document.createElement('span');stamp.textContent='　'+p.clock;$('type').append(stamp);
  panel.querySelectorAll('[data-craft]').forEach(b=>b.onclick=()=>{
   const k=b.dataset.craft;if(k==='radio'){radioPanel();return}
-  const y=panel.scrollTop,msg=doCraft(p,k);save();updateHud();campPanel(msg);panel.scrollTop=y
+  const y=panel.scrollTop,msg=doCraft(p,k);save();updateHud();campPanel(msg);if(p.campHistory.open)panel.scrollTop=y
  })
 }

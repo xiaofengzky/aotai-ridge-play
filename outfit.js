@@ -66,10 +66,10 @@ function choosePack(fresh=false,back=endModal,start=null){
    if(group&&(j<6?1:j<9?2:3)!==group)return '';
    const [title,cost,max,txt,id]=gear[k],n=bag[k]||0;
    return `<div class="good ${n?'bought':''}"><div class="art art${j}">${glyph(id)}</div>
-    <div class="info"><strong>${title}</strong> <b>¥${cost}</b><small>${txt}</small></div>
+    <div class="info"><strong>${title}</strong> · ${masses[k]} kg <b>¥${cost}</b><small>${txt}</small></div>
     <div class="counter"><button data-less="${k}" aria-label="减少${title}" ${n?'':'disabled'}>−</button><span>${n}</span><button data-more="${k}" aria-label="增加${title}" ${n>=max||cost>money?'disabled':''}>＋</button></div></div>`
   }).join('')}</div>
-  <div class="bill"><div><span>余额 <strong>¥${money}</strong></span><span>已选 ${Object.values(bag).reduce((a,b)=>a+b,0)} 件　合计 ¥${amount}</span><button data-clear>清空</button></div><small role="status">${note}</small></div>`
+  <div class="bill"><div><span>余额 <strong>¥${money}</strong></span><span>${kg(loadMass(bag))}　合计 ¥${amount}</span><button data-clear>清空</button></div><small role="status">${note}</small></div>`
  }
  function paintShop(scroll=0,focus){
   $('text').innerHTML=content();
@@ -92,6 +92,7 @@ function choosePack(fresh=false,back=endModal,start=null){
   panel.scrollTop=scroll;
  }
  function depart(){
+  if(loadMass(bag)>21){note='背包容量 21 kg，请减少一些物品。';paintShop();return}
   const lacking=[];
   if(!bag.food)lacking.push('食物');
   if(!bag.water&&!bag.hot)lacking.push('饮水');
@@ -118,11 +119,13 @@ function backpack(){
   let wear=Object.keys(gear).filter(k=>gear[k][2]===1&&p.bag[k]).map(k=>gear[k][0]+(k==='shell'&&!p.shell?'（已脱）':k==='glasses'&&!p.guard?'（未戴）':''));
   showModal('随身物品　/　'+isHard(),'我的背包',`
   <div class="packstate">${[['health','生命'],['full','饱腹'],['drink','水分'],['heat','保暖'],['stamina','体力']].map(([k,n])=>`<span>${n} <b>${Math.ceil(p[k])}</b></span>`).join('')}</div>
+  <button class="massLink" id="loadout">负重 ${kg(packMass(p))}　·　装备与修补　›</button>
   <p class="worn">${wear.join('　·　')||'仅有基础衣物'}　·　跌伤 ${p.hurt} 次</p>
   <div class="gearTop"><span>气量 ${p.fuel}%</span><span>雪面暴露 ${Math.round(p.uv)}%</span>${p.bag.glasses?'<button id="wearShades">'+(p.guard?'摘雪镜':'戴雪镜')+'</button>':'<span>未带雪镜</span>'}</div>
   <div class="goodsUse">${Object.entries(gear).filter(([k,v])=>v[2]>1&&k!=='gas').map(([k,[name,cost,n,info,id]])=>`<button data-use="${k}" ${p.bag[k]?'':'disabled'}><span class="art">${glyph(id)}</span><span>${name} × ${p.bag[k]||0}<small>${info}</small></span><i>${p.bag[k]?'使用':'空'}</i></button>`).join('')}</div>
   <p class="packmsg" role="status">${note}</p>`,[['收起背包',resume,'primary'],...(!lesson||lesson==='base'?[['扎营休整',()=>{resume();camp()}]]:[])],resume);
   panel.classList.add('bagPanel');
+  $('loadout').onclick=()=>gearDesk(()=>drawBag());
   if($('wearShades'))$('wearShades').onclick=()=>{p.guard=!p.guard;save();drawBag(p.guard?'已戴好雪镜。防护无法立刻消除已经出现的症状。':'已收起雪镜。')};
   panel.querySelectorAll('[data-use]').forEach(el=>el.onclick=()=>{
    const y=panel.scrollTop,msg=useItem(p,el.dataset.use);save();updateHud();drawBag(msg);panel.scrollTop=y;

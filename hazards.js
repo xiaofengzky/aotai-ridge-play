@@ -59,6 +59,7 @@ function planRegion(a,prior,run){
 function hit(a,amount,text){
  if(a.result||amount<=0)return;
  const n=Math.min(a.health,Math.round(amount*(a.hard?1.16:1)));
+ if(a.condition&&n>0){if(a.shell)damageItem(a,'shell',n*.44);if(a.bag.boots)damageItem(a,'boots',n*.25)}
  a.health-=n;a.damage+=n;a.lastHit=text;a.healthLoss=n;a.impact=1.6;
  a.tell(text+'　生命 −'+n,3.1);
  if(a.health<=0)a.finish('injury')
@@ -279,7 +280,7 @@ function riskMotion(a,dt,motion,fast){
  const e=a.episode;
  if(!e||motion<.1)return;
  if(e.type==='ice'&&a.glass>.5&&!a.caution){
-  a.steady=Math.max(0,a.steady-dt*(fast?41:a.bag.boots?8:15))
+  a.steady=Math.max(0,a.steady-dt*(fast?41:a.bag.boots?15-7*a.condition.boots/100:15))
  }
  if(e.type==='flood'&&a.flood>.53&&a.z-e.origin>4&&!e.impact){
   e.impact=true;a.wet=limit(a.wet+(a.shell?.24:.56));a.heat-=9;a.auto=false;hit(a,17,'被水冲倒')

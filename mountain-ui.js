@@ -7,10 +7,10 @@ function drills(){
  const cards=Object.entries(eventInfo).filter(([k])=>k!=='powder').sort(([a],[b])=>{
   const first=['charge','flood','gust'];return (first.includes(a)?first.indexOf(a):3)-(first.includes(b)?first.indexOf(b):3)
  }).map(([key,[name,,i]])=>`<button data-test="${key}"><strong>${name}</strong><small>${chapters[i][0]}</small></button>`).join('');
- showModal('V9　/　独立演练不影响山程存档','险情演练',`
+ showModal('V11　/　独立演练不影响山程存档','险情演练',`
  <button class="baseDrill seaWalk" data-test="sea"><svg><use href="#atlas"/></svg><span><strong>石海寻路</strong><small>岩块和险情每局变化，自己找路穿过双岩</small></span></button>
  <div class="seasonPair"><button class="baseDrill snowWalk" data-test="powder">${glyph('feet')} <span><strong>雪地留痕</strong><small>回望脚印，看新雪掩埋来路</small></span></button>
- <button class="baseDrill" data-test="base">${glyph('tent')} <span><strong>雪地营地</strong><small>捡气罐、化雪、烘衣、听电台</small></span></button></div>
+ <button class="baseDrill" data-test="base">${glyph('tent')} <span><strong>雪地营地</strong><small>选址、加固帐篷，留意阵风</small></span></button></div>
  <div class="drillGrid">${cards}</div>`,[['返回开场',home,'secondary']],home);
  panel.classList.add('drillPanel');
  panel.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>beginDrill(b.dataset.test))
@@ -46,7 +46,13 @@ function primeDrill(a,type){
  if(type==='rain')a.shell=false;
  if(type==='sun'||base){a.wet=.67;a.heat=55;a.stamina=51}
  if(base){
-  a.baseCamp=true;a.snow=.96;
+  a.baseCamp=true;a.snow=.96;a.climate();
+  // Find a genuinely pitchable site in the random layout for the lesson.
+  const origin=a.x;
+  outer:for(let r=0;r<9;r+=.5)for(let x of [origin+r,origin-r])for(let z=29;z<38;z+=.5){
+   a.x=x;a.z=a.best=z;
+   if(!footing(a,0).block&&!a.g.blocked(x,z+3.65)){a.y=a.g.soleHeight(x,z)+1.65;a.yaw=0;break outer}
+  }
   a.plan=[{type:'squall',pos:a.z+36,side:1,duration:1}];
   a.fuel=a.bag.gas=0;a.bag.water=0;
   a.cache={id:1,x:a.x+.34,z:a.z+3.65,roll:.7,used:false};
@@ -103,7 +109,7 @@ function debrief(){
  [['再来一次',()=>beginDrill(type),'primary'],['其他演练',drills],['返回开场',home]],drills)
 }
 function liveStatus(){
- const action=p.canAct?'阅读告示':cautionLabel(p)||(nearby(p)?'查看遗留物':peekLabel(p));
+ const action=p.canAct?'阅读告示':cautionLabel(p)||(localPack(p)&&!p.episode&&!p.bull?'取回物资':nearby(p)?'查看遗留物':peekLabel(p));
  $('interact').hidden=!action;
  if(action)hudText('interact',action);
  const alert=$('incident');
@@ -123,7 +129,12 @@ function liveStatus(){
  set('weatherEye',p.blind?'雪盲':p.latency?'眼部不适':p.guard?'雪镜已戴':'雪光暴露 '+Math.floor(p.uv)+'%')
 }
 function syncObjects(){
- const b=p.bull,r=p.tumble,c=p.cache;
+ const b=p.bull,r=p.tumble;
+ let c=p.cache;
+ for(const s of p.stashes){
+  const d=Math.hypot(s.x-p.x,s.z-p.z);
+  if(d<22&&(!c||c.used||d<Math.hypot(c.x-p.x,c.z-p.z)))c={...s,id:4}
+ }
  if(b)engine.bull(1,b.x,b.z,b.yaw,b.low,b.step);else engine.bull(0,0,0,0,0,0);
  if(b){
   const warn=b.phase==='warn',rush=b.phase==='rush',brake=b.phase==='brake';
@@ -135,7 +146,7 @@ function syncObjects(){
  if(r)engine.tumble(r.x,r.z,r.h,r.spin,r.r);else engine.tumble(0,0,0,0,0);
  engine.surface(p.glass,p.flood);
  const motion=typeof weakMotion!=='undefined'&&weakMotion?.22:1;
- engine.elements(p.rain,p.swipe?mix(-1,Math.sign(p.swipe),Math.abs(p.swipe)):-1,motion,(p.episode?.origin||0)+8.8);
+ engine.elements(p.rain,p.swipe?mix(-Math.sin(p.windAngle),Math.sign(p.swipe),Math.abs(p.swipe)):-Math.sin(p.windAngle),motion,(p.episode?.origin||0)+8.8);
  engine.tracksBegin();
  for(const [x,z,yaw,side,fill,d] of p.steps){
   engine.track(x,z,yaw,side,d*limit((.88-(p.snowFill-fill))*1.56))
