@@ -1,0 +1,71 @@
+#panel.fieldPanel{width:min(560px,94vw);background:linear-gradient(145deg,#1b323e,#0f202b 65%,#0c1a23);scrollbar-width:thin}
+#panel.fieldPanel article{padding:25px 28px}
+#text .newRuns+.seaWalk{margin:0}
+#text .newRuns button:first-child,#options .sosLink{background:linear-gradient(115deg,#245249,#123e42);color:#abf9de;border-color:#58c5a8a8}
+#text .newRuns button:first-child small{color:#c0e5dd}
+#text .newRuns button:first-child:hover,#options .sosLink:hover{background:#2b645d}
+.mindStrip{display:flex;align-items:center;gap:16px;color:#c2d1d8;font-size:14px;margin:9px 0;letter-spacing:.025em}
+.mindStrip i,.searchMeter{display:block;height:5px;flex:1;border-radius:4px;overflow:hidden;background:#89b5ce30}
+.mindStrip u,.searchMeter i{display:block;height:100%;background:linear-gradient(90deg,#f6c08b,#ff8e56);border-radius:4px}
+#text .mindStrip b{color:#ffd198;font-weight:500}
+#panel.radioPanel{width:min(492px,94vw)}
+#panel.radioPanel #options{display:none}
+#panel.radioPanel #panelTitle{margin-bottom:9px}
+.radioGrid{font-variant-numeric:tabular-nums;font-size:14px;line-height:1.5}
+.signalBox{background:#061921;border:1px solid #7cbfc445;padding:13px 15px;border-radius:11px;box-shadow:inset 0 0 25px #0c303680}
+.readLine{display:flex;justify-content:space-between;align-items:center;color:#bee1ed}
+#text .readLine b,.locked{color:#85f0ce}
+.radioArt{width:100%;height:82px;display:block;background:linear-gradient(90deg,#97ebd20a 1px,transparent 1px),linear-gradient(#97ebd20a 1px,transparent 1px);background-size:20px 20px;margin:4px 0;stroke:none}
+#dialBar{touch-action:none;width:100%;margin:-4px 0 0;height:32px;display:block;accent-color:#ffae6b;cursor:ew-resize}
+.tuneTip{font-size:13px;color:#f9cd9e;margin:1px 0 11px}
+.searchMeter{margin:5px 0 7px}
+.searchMeter i{background:#77dbbd}
+.afterNums{display:grid;grid-template-columns:repeat(4,1fr);background:#97d0ff0d;gap:1px;border:1px solid #8dbedb30;border-radius:9px;margin:12px 0}
+.afterNums span{font-size:13px;color:#aec6d2;text-align:center;padding:7px 1px;line-height:1.45}
+.afterNums b{display:block;font:600 17px/1.35 system-ui,sans-serif}
+.lastCall{min-height:3.1em;font-size:14px;line-height:1.55;margin-bottom:10px}
+.signals{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.signals button,.historyRows button{border:1px solid #92c7de61;border-radius:8px;background:#8ad0de0b;display:flex;gap:1px;flex-direction:column;align-items:flex-start;padding:8px 13px;font-size:15px;color:#fff;white-space:normal;text-align:left}
+.signals small,.historyRows small,.fieldPanel #text small{display:block;color:#b3ccda;letter-spacing:0;font-size:13px}
+.signals button:first-child{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:6px;min-height:46px;background:#ef9555;color:#21170f;font-weight:650;border-color:#ffb983}
+#text .signals button:first-child small{color:#422513;font-weight:500}
+.signals button:disabled{opacity:.45;cursor:default}
+.historyRows button:hover,.signals button:hover:not(:disabled){border-color:#ffb47b;filter:brightness(1.12)}
+.historyRows{display:grid;gap:8px;margin:15px 0}
+.historyRows button,.afterHead{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:14px}
+.historyRows span{flex:1}
+.afterHead{margin:8px 0 16px;color:#d3e1ea}
+.historyRows strong,.afterHead strong{color:#98e5cc;border:1px solid #80dec584;background:#68d7bd13;min-width:39px;text-align:center;border-radius:8px;font:600 22px/1.7 system-ui}
+.afterHead strong{font-size:19px;letter-spacing:.05em;padding:9px 14px}
+.logCaption{margin:20px 0 10px;font-size:14px;color:#ffc894;letter-spacing:.09em}
+.eventList{padding:0 0 0 7px;list-style:none;margin:8px 0 15px}
+.eventList li{position:relative;padding:0 0 16px 17px;line-height:1.58;font-size:15px;border-left:1px solid #88cfcb6b}
+.eventList li:last-child{padding-bottom:0}
+.eventList li:before{content:"";width:7px;height:7px;border-radius:50%;background:#ffb371;position:absolute;left:-4px;top:6px}
+.eventList div{margin:2px 0}
+@media(max-width:550px),(max-height:600px){
+ #panel.fieldPanel article{padding:17px 16px}
+ #panel.fieldPanel #type{font-size:12px;letter-spacing:.05em}
+ #panel.fieldPanel #panelTitle{font-size:23px;margin:6px 0 9px}
+ .signalBox{padding:10px 11px}
+ .radioArt{height:65px}
+ .afterNums{margin:9px 0}
+ .signals button{font-size:14px;padding:7px 8px}
+ #text .signals small{font-size:12px}
+ .tuneTip{margin-bottom:5px}
+ .readLine{font-size:13px}
+ #panel.fieldPanel .afterNums b{font-size:15px}
+}
+@media(min-width:660px) and (max-height:620px){
+ #panel.radioPanel{width:min(840px,96vw);max-height:97dvh}
+ #panel.radioPanel article{padding:10px 18px 14px}
+ #panel.radioPanel #panelTitle{font-size:20px;margin:2px 0 5px}
+ .radioGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+ .radioOps .afterNums{margin:0 0 5px}
+ .lastCall{margin:3px 0;font-size:13px}
+ .signals{gap:5px}
+ .signals button{padding:4px 9px}
+ .signals button:first-child{min-height:38px}
+ .radioArt{height:77px}
+}
+.radioArt{touch-action:none;cursor:ew-resize}

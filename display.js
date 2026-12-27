@@ -68,7 +68,7 @@ const ridgeDisplay=(()=>{
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('No depth texture');
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
   }
-  let allocated=false,last=null,revision=-1;
+  let allocated=false,last=null,revision=-1,capacity=0;
   function materialTextures(g){
    const buf=g.memory.buffer,journey=!!g.letters;
    attach(2,512,512,new Uint8Array(buf,g.detailMap(),512*512*4));
@@ -100,7 +100,12 @@ const ridgeDisplay=(()=>{
    gl.enable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    bind(mesh);
    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
-   gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(buf,g.vertexStream(),n*16),gl.STREAM_DRAW);
+   // Reuse the allocation and upload only the populated prefix.
+   if(n*16>capacity){
+    capacity=Math.ceil(n*16/262144)*262144;
+    gl.bufferData(gl.ARRAY_BUFFER,capacity,gl.DYNAMIC_DRAW)
+   }
+   if(n)gl.bufferSubData(gl.ARRAY_BUFFER,0,new Uint8Array(buf,g.vertexStream(),n*16));
    gl.drawArrays(gl.TRIANGLES,0,n);
    gl.bindVertexArray(null);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
    bind(light);
@@ -108,7 +113,7 @@ const ridgeDisplay=(()=>{
    gl.uniform3fv(u.marker,params.subarray(12,15));gl.uniform3fv(u.notice,params.subarray(15,18));
    gl.uniform3fv(u.belt,params.subarray(18,21));gl.uniform3fv(u.water,params.subarray(21,24));
    gl.uniform4fv(u.groundState,params.subarray(24,28));
-   gl.uniform4f(u.climate,fog,cloud,night,snow);gl.uniform4f(u.sun,lamp,wind,time,0);
+   gl.uniform4f(u.climate,fog,cloud,night,snow);gl.uniform4f(u.sun,lamp,wind,time,args[15]||0);
    if(params[26])gl.uniform4fv(u.hoof,new Float32Array(buf,g.hoofMap(),12));
    if(params[25]){
     const raw=new Float32Array(buf,g.bootMap(),192);

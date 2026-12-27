@@ -27,6 +27,7 @@ function resume(){
  paused=false;screenName='';resetInput();last=performance.now();audioChange();
 }
 function modal(type,title,html,buttons,back,list=false){
+ panel.classList.remove('fieldPanel','radioPanel');
  paused=true;screenName=title;resetInput();audioChange();
  set('type',type);set('panelTitle',title);$('text').innerHTML=html;
  $('options').className=list?'list':'';
@@ -96,7 +97,7 @@ function sync(){
 for(let b of document.querySelectorAll('[data-hard]'))b.onclick=()=>{if(!loading){hard=b.dataset.hard==='1';sync()}};
 async function getEngine(){
  if(engine)return;
- const bytes=await fetch('mountain.wasm?v=11').then(r=>r.arrayBuffer());
+ const bytes=await fetch('mountain.wasm?v=14').then(r=>r.arrayBuffer());
  const loaded=await WebAssembly.instantiate(bytes,{});engine=loaded.instance.exports;wasmModule=loaded.module;
  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=512;
  let c=canvas.getContext('2d');c.font='bold 106px serif';c.textBaseline='middle';c.textAlign='center';
@@ -120,7 +121,7 @@ function home(){
  document.body.classList.remove('active');sync();audioChange()
 }
 function showModal(type,title,content,buttons,back,list=false){
- panel.classList.remove('journal','shop','bagPanel','drillPanel','campPanel','atlasPanel');modal(type,title,content,buttons,back,list)
+ panel.classList.remove('fieldPanel','radioPanel','journal','shop','bagPanel','drillPanel','campPanel','atlasPanel');modal(type,title,content,buttons,back,list)
 }
 function endModal(){if(panel.open)panel.close();paused=false;audioChange()}
 function hold(){save();home()}
@@ -173,6 +174,8 @@ async function launch(i,restore=false){
    preload(i+1);
    if(inSea(p))notify('石海中需要自行找路。拖动转向，穿过双岩。',5)
   }
+  else if(lesson==='radio')searchUI(startSearch(p),drills);
+  else if(lesson==='alone')notify('天色渐暗。听听脚下的声音。',3);
   else if(lesson==='sea')notify('拖动转向，自己找缺口，穿过远处的双岩。',6);
   else if(lesson==='powder')notify('沿山脊走一段，稍后会停下让你回望。',4.1);
   else if(lesson==='base')notify('收下眼前的气罐，点帐篷勘察营位。留意休整时的阵风。',6)
@@ -187,6 +190,7 @@ function help(back=active?pause:endModal){
  showModal('操作指南　/　模拟已暂停','如何走完这段山程',`
  <p><b>电脑</b>　WASD 移动，拖动鼠标环顾。方向键也能走动和转身。Shift 快跑，空格切换稳步，E 互动，Esc 暂停。</p>
  <p><b>手机</b>　左手摇杆，右手拖动环顾。横屏视野更宽。向上推过摇杆外圈一段距离可快跑。</p>
+ <p><b>H 状态与求援</b>　主线或下撤时可从暂停菜单进入。夜晚、强风、疲惫会增加压力，紧张时更容易失衡。途中可能遇见独行剧情。模拟搜救会按当前电量、体温和天气展开，只在浏览器内发生。结局后可回到分支前。开场「险情演练」可查看最近 8 份复盘。</p>
  <p><b>G 行进</b>　有路时可自动行进，摇杆或 WASD 随时接管。村口需阅读告示。打开背包或图鉴会暂停模拟。</p>
  <p><b>等待时挪步</b>　避让险情时可以用摇杆或 WASD 小幅挪动，也能点「挪步」沿视线缓行。转头不减速。倒计时结束后自动挪步会停下，持续按住方向会逐渐恢复步速。挪步仍可能遇险。</p>
  <p><b>九层石海</b>　路迹消失后，拖动转向，点「直行」沿视线前进。低石可踩，大岩需绕。穿过两根高耸的岩柱就能离开。定位只提示大致方位，每次耗电 5%。持续兜圈、远离山梁或走回头路会迷失，风雪和山雾会加重风险。重试时岩块和险情会变化，读档保留原状。</p>
@@ -267,9 +271,10 @@ function pause(){
  if(lesson){pauseLesson();return}
  save();
  showModal((isPick(book)?'选点行走':'主线行走')+'　/　'+isHard(),p.info[0],`
- <p>${p.clock}　·　${isPick(book)?'本次':'全程'} ${Math.floor(100*runRatio(p.i,p.best))}%</p><p>初始预算 ¥${book.budget}　·　剩余 ¥${book.budget-book.spent}</p>
+ <p>${p.clock}　·　${isPick(book)?'本次':'全程'} ${Math.floor(100*runRatio(p.i,p.best))}%</p>${mindStrip(p)}
+ <p>初始预算 ¥${book.budget}　·　剩余 ¥${book.budget-book.spent}</p>
  <p class="notice">${canSave?'进度已保存到这个浏览器。':'浏览器不允许本地存档，请保持页面打开。'}</p>`,
- [['继续行进',resume,'primary'],['存档与选点',()=>checkpoints(pause,true)],['下撤地图',()=>openAtlas(undefined,pause)],['山野图鉴',()=>journal(pause)],['操作指南',()=>help(pause)],['实景与模拟',()=>about(pause)],['回到检查点',()=>restart(pause)],[isPick(book)?'重新选点':'重新备装',()=>isPick(book)?checkpoints(pause):reset(pause)],[canSave?'保存并退出':'返回开场',hold]],resume)
+ [['继续行进',resume,'primary'],['状态与求援',fieldMenu,'secondary sosLink'],['存档与选点',()=>checkpoints(pause,true)],['下撤地图',()=>openAtlas(undefined,pause)],['山野图鉴',()=>journal(pause)],['操作指南',()=>help(pause)],['实景与模拟',()=>about(pause)],['回到检查点',()=>restart(pause)],[isPick(book)?'重新选点':'重新备装',()=>isPick(book)?checkpoints(pause):reset(pause)],[canSave?'保存并退出':'返回开场',hold]],resume)
 }
 function restart(back){
  showModal('重新尝试','回到最近的检查点？','<p>将回到进入当前区域时的位置，同时恢复当时的背包和体力。</p>',[['确认返回',()=>{book.snap=null;launch(current())},'primary'],['取消',back]],back)
@@ -285,13 +290,16 @@ function summary(){
  <p>${isPick(book)?'本次从'+chapters[book.start][0]+'出发，记录了 '+log.length+' 个区域，主线进度保留。':'走完五个模拟日，从村口到最后一盏灯，走过 19 片不同的山野。'}游戏可以重来，现实中的天气和体力不会重置。</p>
  <div class="stats"><span>行走用时 ${Math.round(total('used')/60)} 分钟</span><span>最大风速 ${Math.max(...log.map(q=>q.wind))} m/s</span><span>最低温度 ${Math.min(...log.map(q=>q.low))}°C</span><span>跌伤 ${total('bruises')} 次</span><span>物资花费 ¥${book.spent||0}</span><span>失败 ${book.fails} 次</span></div>
  <p>途中记录 ${log.reduce((n,r)=>n+(r.records?.length||0),0)} 条　累计损失生命 ${total('damage')}<br>扎营 ${log.at(-1).campN||0} 次　融雪 ${log.at(-1).melted||0} 份　残页 ${log.at(-1).journal?.length||0} / 5</p>
- <p class="fact">观察记录　${animals.join('、')||'暂无'}<br>惊扰动物　${total('scared')} 次</p><p class="notice">一次违规穿越也会让搜救者进入同一场风雪。请遵守禁令，让山野留给它的原住民。</p>`,[['返回开场',home,'primary'],['山野图鉴',()=>journal(summary)],[isPick(book)?'重新选点':'重新开始',()=>reset(summary)]],home)
+ <p class="fact">观察记录　${animals.join('、')||'暂无'}<br>惊扰动物　${total('scared')} 次</p><p class="notice">一次违规穿越也会让搜救者进入同一场风雪。请遵守禁令，让山野留给它的原住民。</p>`,[['返回开场',home,'primary'],reviewButton(reportFor('finish',null),summary),['山野图鉴',()=>journal(summary)],[isPick(book)?'重新选点':'重新开始',()=>reset(summary)]],home)
 }
 function failure(){
  const codes={injury:['生命耗尽','最后一次受伤源于'+p.lastHit+'。受伤会累积，背包中的应急包能恢复部分生命。'],dry:['水分耗尽','缺水使队伍无法继续。饮水和热饮都能恢复水分。'],hunger:['饥饿难行','没有足够能量维持体力，队伍中止行动。留意背包中的口粮。'],ban:['村口劝返','你把过去的游记当成通行许可。村口的告示已经写得很清楚，禁止擅自穿越鳌太线。'],hurt:['跌伤后无法继续','两次失去平衡，队伍不得不停下。留意阵风、体力和湿滑地面一起造成的影响。'],lost:['与队伍失散','你离开了模拟搜索范围。雾里看不到来处，队伍不得不回头找你。'],fall:['从山坡滑坠','强风或偏离重心的步伐让你滑出了稳定地面。队伍里又多了一名需要帮助的人。'],cold:['严重失温','手指已经难以操作装备。风、湿衣和暴露时间共同加重了热量流失。'],time:['暴露时间过长','队伍错过接应。留在页面时，风雪不会停止，长时间离开请先暂停。']};
  if(inSea(p))codes.lost=['迷失在石海','反复经过相似的乱石，来时的山梁已经认不出来了。下次可以在偏离时停步，回看脚印，再判断方向。'];
  const [title,desc]=codes[p.result];book.fails++;book.snap=null;persist();
- showModal('行动中止　/　'+p.info[0],title,`<p>${desc}</p><p class="fact">${p.node[0]}　${p.weather}　${p.air}°C<br>干燥 ${Math.round((1-p.wet)*100)}　体力 ${Math.round(p.stamina)}　跌伤 ${p.hurt} 次</p><p class="notice">现实没有重试。请遵守禁穿规定。</p>`,[['从检查点重试',()=>launch(p.i),'primary'],['存档与选点',()=>checkpoints(home,true)],...(!isPick(book)?[['重新备装',()=>reset(home)]]:[]),['返回开场',home],['实景与模拟',()=>about(home)]],home)
+ const report=reportFor('fail',p,{title,advice:desc});
+ const show=()=>{
+ showModal('行动中止　/　'+p.info[0],title,`<p>${desc}</p><p class="fact">${p.node[0]}　${p.weather}　${p.air}°C<br>干燥 ${Math.round((1-p.wet)*100)}　体力 ${Math.round(p.stamina)}　跌伤 ${p.hurt} 次</p><p class="notice">现实没有重试。请遵守禁穿规定。</p>`,[['从检查点重试',()=>launch(p.i),'primary'],reviewButton(report,show),['存档与选点',()=>checkpoints(home,true)],...(!isPick(book)?[['重新备装',()=>reset(home)]]:[]),['返回开场',home],['实景与模拟',()=>about(home)]],home)
+ };show()
 }
 function interact(){
  if(!active||paused||!p)return;
@@ -302,7 +310,7 @@ function interact(){
  if(!p.canAct||p.decision)return;
  const [title,q,yes,no,note]=p.info.slice(7);
  const choose=right=>{
-  p.choose(right);
+  p.choose(right);entry(p,title,right?yes:no);
   if(p.result){failure();return}
   save();
   resume();notify('已进入虚拟山程，现实中请遵守禁令。',3)
@@ -323,13 +331,14 @@ for(let key of ['go','brace','lamp','scan','shell'])$(key).onclick=()=>{if(activ
 const keyMap={KeyG:'go',Space:'brace',KeyF:'shell',KeyR:'gel',KeyQ:'scan',KeyL:'lamp'};
 function key(e,right){
  if(!active||paused||e.altKey||e.metaKey||e.ctrlKey)return;
- if(!['KeyW','KeyA','KeyS','KeyD','KeyE','KeyC','KeyM','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape','ShiftLeft','ShiftRight',...Object.keys(keyMap)].includes(e.code))return;
+ if(!['KeyW','KeyA','KeyS','KeyD','KeyE','KeyC','KeyM','KeyH','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape','ShiftLeft','ShiftRight',...Object.keys(keyMap)].includes(e.code))return;
  e.preventDefault();keys[e.code]=right;
  if(!e.repeat&&right){
   if(e.code==='Escape')pause();
   else if(e.code==='KeyE')interact();
   else if(e.code==='KeyR')backpack();
   else if(e.code==='KeyC')camp();
+  else if(e.code==='KeyH'&&(!lesson||lesson==='alone')&&!detour?.training)fieldMenu();
   else if(e.code==='KeyM'&&!lesson)openAtlas();
   else if(keyMap[e.code])p.action(keyMap[e.code]);
  }
@@ -413,12 +422,17 @@ $('sound').onclick=()=>{
   ambient=!ambient;icon('sound',ambient?'speak':'mute');$('sound').title=ambient?'关闭声音':'开启声音';$('sound').setAttribute('aria-label',$('sound').title);audioChange();
  }catch{active?notify('当前浏览器不支持游戏音效'):set('loading','当前浏览器不支持游戏音效')}
 };
-function pulse(Hz,duration,amp,bump=false){
- let at=audio.currentTime;let s=bump?audio.createOscillator():audio.createBufferSource();
+function pulse(Hz,duration,amp,bump=false,pan=0,delay=0){
+ let at=audio.currentTime+delay;let s=bump?audio.createOscillator():audio.createBufferSource();
  let flt=audio.createBiquadFilter(),gain=audio.createGain();flt.frequency.value=Hz;
  if(bump){s.frequency.value=Hz;s.frequency.exponentialRampToValueAtTime(.55*Hz,at+duration)}else s.buffer=noise;
  gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(amp,at+.014);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
- s.connect(flt);flt.connect(gain);gain.connect(master);s.start(at);s.stop(at+duration+.02);
+ s.connect(flt);flt.connect(gain);
+ if(pan&&audio.createStereoPanner){
+  const pos=audio.createStereoPanner();pos.pan.value=pan;gain.connect(pos);pos.connect(master)
+ }else gain.connect(master);
+ if(bump)s.start(at);else s.start(at,Math.random()*2);
+ s.stop(at+duration+.02);
 }
 function soundTick(){
  if(!audio||!ambient||paused)return;
@@ -428,9 +442,24 @@ function soundTick(){
  const creek=[1,17,20].includes(p.i)?clamp((p.z-24)/17)*clamp((223-p.z)/18)*clamp(.75+(p.offset||0)*.115):0;
  streamGain.setTargetAtTime(creek*(.081+.022*Math.sin(p.elapsed*2.76))+.29*p.flood,a,.21);
  foamGain.setTargetAtTime(creek*.013+.064*p.flood,a,.24);
- if(p.speed>.2&&p.t>stepAt){stepAt=p.t+.73/Math.max(.53,p.speed);if(p.snow>.35){pulse(1910,.22,.28);pulse(750,.31,.53)}
+ if(p.speed>.2&&p.t>stepAt){stepAt=p.t+.73/Math.max(.53,p.speed);const pan=Math.sin(p.phase)>0?.31:-.31;
+ if(p.rain>.2){pulse(2080,.18,.12,false,pan);pulse(1210,.21,.09,false,pan,.087)}
+ else if(p.rock&&p.snow<.35){pulse(2490,.089,.106,false,pan);pulse(1680,.15,.08,false,pan,.055)}
+ if(p.snow>.35){pulse(1910,.22,.28);pulse(750,.31,.53)}
  else pulse(p.rock?1070:530,.24,.47);pulse(154,.14,.23,true)}
- if(p.stamina<36&&p.t>beat){beat=p.t+.47+p.stamina*.005;pulse(102,.21,.28,true)}
+ const strain=Math.max(clamp((p.stress-45)/52),clamp((42-p.stamina)/40));
+ if(strain>.08&&p.t>beat){
+  beat=p.t+.88-strain*.39;
+  pulse(94,.19,.07+.18*strain,true);pulse(71,.15,.045+.095*strain,true,0,.135);
+  if(p.t>=(p.nextBreath||0)){pulse(860,.77,.06+.09*strain,false,.14);p.nextBreath=p.t+3.2-1.5*strain}
+ }
+ if(p.t>=(p.nextRustle||0)){
+  const side=Math.sin(p.windAngle-p.yaw);
+  if(p.high&&p.wind>7)pulse(620+p.wind*18,1.28,.14+p.gust*.11,false,side*.81);
+  else if(!p.high&&p.i>0)pulse(2760,.66,.058,false,.71*side);
+  if(p.stress>61||lesson==='alone'){pulse(725,.31,.13,false,-.76,.47);pulse(1240,.19,.064,false,-.81,.61)}
+  p.nextRustle=p.t+3.5+Math.random()*4
+ }
 }
 function hudText(id,text){let label=$(id).querySelector('span');if(label.textContent!==text)label.textContent=text}
 let signalTime=0,rumbleTime=0;
@@ -462,7 +491,7 @@ function updateHud(){
  $('batt').style.color=p.batt<18?'#ff9d72':'';
  $('bar').firstElementChild.style.transform='scaleX('+ratio+')';
  const field=inSea(p),cruise=p.auto||!!p.shuffleAuto;
- set('hint',p.weather+(p.rime>.2?" · 结冰":"")+(p.canShuffle?' · 可缓慢挪步':p.shuffleLatch?' · 正在恢复步速':(field?(p.auto?' · 直行中':' · 自主寻路'):p.auto?'　·　自动行进中':'')));
+ set('hint',p.weather+(p.stress>=55?' · '+mindState(p):'')+(p.rime>.2?" · 结冰":"")+(p.canShuffle?' · 可缓慢挪步':p.shuffleLatch?' · 正在恢复步速':(field?(p.auto?' · 直行中':' · 自主寻路'):p.auto?'　·　自动行进中':'')));
  $('go').title=p.canShuffle?'缓慢挪步或停步':field?'直行或停步':'自动行进或停步';
  for(let id of ['health','heat','steady','stamina','dry','full','drink']){
   let e=$(id==='health'?'healthStrip':id==='full'?'fullness':id),val=limit(Math.ceil(id==='dry'?(1-p.wet)*100:p[id]),100);
@@ -496,29 +525,33 @@ function updateHud(){
 }
 function lensLength(){return Math.max(scene.height*.65,Math.min(scene.width*.65,scene.height*.88))}
 let particles=Array.from({length:560},()=>[Math.random(),Math.random(),.17+Math.random()*.82,Math.random()*6.28]);
+let particleBudget=1;
 function snowfield(){
  const w=fx.width,h=fx.height,t=p.t;paint.clearRect(0,0,w,h);
  let under=false;
  let power=(p.flakes+p.rain)*Math.min(1,.45+p.gust*.4+p.wind*.013)*(under?.15:1);
- let n=Math.min(particles.length,Math.floor(particles.length*power*(weakMotion?.25:1)));
+ let n=Math.min(particles.length,Math.floor(particles.length*particleBudget*power*(weakMotion?.25:1)));
  if(n>0){
   const s=p.flakes,yaw=p.trackView?p.trackYaw:p.yaw,angle=p.trackView?p.trackPitch:p.pitch;
   paint.lineCap='round';
+  const cosYaw=Math.cos(yaw),sinYaw=Math.sin(yaw),slant=Math.sin(p.windAngle-yaw)*.9;
   for(let j=0;j<n;j++){
    const [x,y,k,phase]=particles[j],f=p.rain*.84+.32;
-   const X=((x+(p.windTravel*k+.46*phase)*Math.cos(yaw)-p.crossTravel*k*Math.sin(yaw)+Math.sin(phase+t*1.79)*.024*s-yaw*.49)%1+1)%1*w;
+   const X=((x+(p.windTravel*k+.46*phase)*cosYaw-p.crossTravel*k*sinYaw+Math.sin(phase+t*1.79)*.024*s-yaw*.49)%1+1)%1*w;
    const Y=((y+t*k*f+angle*.52+1)%1)*h;
    const d=k*(p.rain*14+p.gust*4+1.5);
    paint.strokeStyle='rgba(231,245,255,'+(.1+k*.46*s+.09*p.rain)+')';paint.lineWidth=.44+k*1.9*s;paint.beginPath();
-   paint.moveTo(X,Y);paint.lineTo(X-d*Math.sin(p.windAngle-yaw)*.9,Y+d);paint.stroke();
+   paint.moveTo(X,Y);paint.lineTo(X-d*slant,Y+d);paint.stroke();
   }
  }
  if(p.hail>.1){
   paint.fillStyle='rgba(235,246,255,.74)';
-  for(let i=0;i<155*p.hail;i++){
+  paint.beginPath();
+  for(let i=0;i<155*p.hail*particleBudget;i++){
    let [a,b,s]=particles[i];let x=((a-p.t*.23*s)%1+1)%1,y=(b+p.t*(1.2+s))%1;
-   paint.beginPath();paint.arc(w*x,h*y,.86+s*2.19,0,6.29);paint.fill()
+   const r=.86+s*2.19;paint.moveTo(w*x+r,h*y);paint.arc(w*x,h*y,r,0,6.29)
   }
+  paint.fill()
  }
  if(p.weather==='雷雨'&&!weakMotion&&t%12<.43){paint.fillStyle='rgba(206,220,255,'+(.15*Math.sin(t%12/.43*Math.PI))+')';paint.fillRect(0,0,w,h)}
  if(p.weather==='晨光'||p.weather==='夕照'){
@@ -526,9 +559,18 @@ function snowfield(){
   wash.addColorStop(0,'#ff925735');wash.addColorStop(.65,'#ffaf520e');wash.addColorStop(1,'#5026130b');
   paint.fillStyle=wash;paint.fillRect(0,0,w,h)
  }
+ if(p.air<1&&!weakMotion&&p.out<.1){
+  const stage=(p.t*(.28+.19*clamp((p.stress-46)/48)))%1;
+  if(stage<.59){
+   const x=w*.5+Math.sin(p.windAngle-p.yaw)*stage*p.wind*w*.008,y=h*(1.09-.56*stage);
+   const puff=paint.createRadialGradient(x,y,0,x,y,h*(.09+.34*stage));
+   puff.addColorStop(0,'rgba(216,236,255,'+(.115*clamp((1-p.air)/8)*Math.sin(stage*5.32))+')');
+   puff.addColorStop(1,'rgba(216,236,255,0)');paint.fillStyle=puff;paint.fillRect(0,h*.4,w,h*.6)
+  }
+ }
  const haze=clamp((42-p.heat)/40)*.9,tired=clamp((30-p.stamina)/31)*.86;
  const red=p.injuryCd/3*.86+Number(p.exposed)*.26;
- let alpha=clamp(haze+tired+red);
+ let alpha=clamp(haze+tired+red+clamp((p.stress-60)/40)*.31);
  let color=red>.2?'107,22,14':haze>tired?'157,207,227':'3,8,11';
  $('vignette').style.background=alpha>.016?'radial-gradient(ellipse,transparent 22%,rgba('+color+','+(alpha*.16)+') 44%,rgba('+color+','+alpha+') 82%)':'';
 }
@@ -552,6 +594,7 @@ function draw(){
  const args=[scene.width,scene.height,lensLength(),p.x,p.y+bob,p.z,yaw,pitch,p.elapsed,p.fog,p.storm,p.dark,p.snow,Number(p.lamp),p.wind];
  const observeNow=!lesson&&!detour&&((p.species&&!p.recorded&&!p.passed&&Math.abs(p.wildZ-p.z)<27)||
    sights.some(([i,z],j)=>i===p.i&&!finds['s'+j]&&Math.abs(z-p.z)<52));
+ args.push(p.weather==='晨光'||p.weather==='夕照'?1:clamp(1-Math.abs(p.dark-.46)*3));
  if(ridgeDisplay.paint(engine,args,rot,observeNow))observe();
  snowfield();elementsFX();
 }
@@ -561,6 +604,8 @@ function loop(now){
  requestAnimationFrame(loop);
  if(!active||paused||p.result)return;
  const dt=clamp((now-last)*.001,0,.31);last=now;if(dt<=0)return;
+ // Adapt transient effects without reducing the selected resolution.
+ particleBudget=clamp(particleBudget+(dt>.041?-.038:dt<.029?.012:0),.46,1);
  const key=k=>Number(!!keys[k]);
  let dy=key('KeyW')+key('ArrowUp')-key('KeyS')-key('ArrowDown')+joystick[1],dx=key('KeyD')-key('KeyA')+joystick[0];
  const turn=key('ArrowRight')-key('ArrowLeft'),f=Math.max(1,Math.hypot(dx,dy));
@@ -571,10 +616,11 @@ function loop(now){
  if(detour&&returnTick())return;
  if(lesson&&lessonDone(p,lesson)){debrief();return}
  if(p.result){failure();return}
+ if(soloStep(p,dt))return;
  if(!detour&&!lesson&&p.z>=p.end){forward();if(!active)return}
  warm();
  if(now-lastHud>98){lastHud=now;updateHud();soundTick();nature()}
- if(now-prevDraw>=(p.speed>.01||look||turn||p.safeToWait?12:52)){prevDraw=now;draw()}
+ if(now-prevDraw>=(p.speed>.01||look||turn||p.safeToWait||p.episode||p.bull?12:p.flakes+p.rain>.1?38:65)){prevDraw=now;draw()}
  if(p.t-lastSave>5)save();
 }
 sync();requestAnimationFrame(loop);

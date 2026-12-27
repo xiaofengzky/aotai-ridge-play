@@ -65,7 +65,7 @@ function hit(a,amount,text){
  if(a.health<=0)a.finish('injury')
 }
 function noteEvent(a,type,desc,loss){
- a.records.push({type,desc,loss,clock:a.clock});a.resolved++;
+ a.records.push({type,desc,loss,clock:a.clock,weather:a.weather,stress:Math.round(a.stress)});a.resolved++;
 }
 function beginIncident(a,slot){
  const len={mist:24,squall:19,rocks:12,ice:17,flood:14,gust:12,hail:13,freeze:16,strap:22,rain:22,sun:14,glare:20}[slot.type];

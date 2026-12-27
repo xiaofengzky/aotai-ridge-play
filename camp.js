@@ -82,7 +82,7 @@ function notebook(back=()=>campPanel(),label='返回营地'){
  <p class="fact">山程成就　·　${feats.length} / 5</p>
  ${feats.map(([,id,n,text])=>`<div class="merit">${glyph(id)}<span>${n}<small>${text}</small></span></div>`).join('')||'<p class="albumcopy">新的成就会在途中解锁。</p>'}
  <p class="fact">途中记录　·　${records.length}</p>
- ${records.map(r=>`<div class="logLine"><small>${r.clock}</small><span>${eventInfo[r.type]?.[0]||'途中'}　${r.desc}</span><b>${r.loss?'−'+r.loss:''}</b></div>`).join('')||'<p>暂时没有险情。</p>'}`,[[label,back,'primary']],back);
+ ${records.map(r=>`<div class="logLine"><small>${r.clock}</small><span>${r.title||eventInfo[r.type]?.[0]||'途中'}　${r.desc}</span><b>${r.loss?'−'+r.loss:''}</b></div>`).join('')||'<p>暂时没有险情。</p>'}`,[[label,back,'primary']],back);
  panel.querySelectorAll('[data-page]').forEach(el=>el.onclick=()=>readPage(+el.dataset.page,()=>notebook(back,label),pages));
 }
 function snowy(a){return a.snow>=.12||a.flakes>.24||a.i>=9&&a.i<=15&&a.i!==12}
@@ -126,10 +126,10 @@ function doCraft(a,act){
   a.minuteShift+=mins;a.rests++;a.full-=5;a.drink-=7;
   const gust=campWeather(a,mins);
   if(gust&&!a.campHistory.open)return gust+' 已消耗饱腹和水分。';
-  a.stamina=limit(a.stamina+62,100);a.steady=100;a.spent=false;
+  tension(a,-26);a.stamina=limit(a.stamina+62,100);a.steady=100;a.spent=false;
   a.heat=limit(a.heat+(a.bag.liner?18:4),100);
   a.wet=Math.max(0,a.wet-(act==='air'?.3:.055));
-  return '休整 '+mins+' 分钟，饱腹 −5，水分 −7。'+gust
+  return '休整 '+mins+' 分钟，压力缓解，饱腹 −5，水分 −7。'+gust
  }
  return ''
 }

@@ -68,6 +68,7 @@ const vec3 lightDir=vec3(.47,.55,.69);
 #define lamp sun.x
 #define wind sun.y
 #define t sun.z
+#define twilight sun.w
 #define ice groundState.x
 #define nSteps int(groundState.y)
 #define nShadows int(groundState.z)
@@ -222,6 +223,12 @@ vec3 surfaceColor(vec3 c,vec3 a,vec3 ray,float d,int mat,int info){
    }
    float moss=sm((tx(u*vec2(4,5))+tx(u*vec2(17,15))*.58-8.)*.072);
    c=mix(c,vec3(123,129,65),moss*.45);
+   if(d<16.){
+    vec2 facet=u*vec2(19.,26.);
+    float ridge=tx(facet+vec2(.41,.63))-tx(facet-vec2(.41,.63));
+    float relief=clamp(ridge,-16.,16.)*sat(1.-d/16.)*(1.-snow*.73);
+    c+=vec3(1.06,1.,.87)*relief*(.82+rain*.4);
+   }
   }else if(mat==0&&area>=0&&d<19.){
    vec2 cell=mat2(122,-32,32,122)*p;
    vec2 chip=dataAt(cell).ba*255.-128.;
@@ -280,14 +287,29 @@ void main(){
   mat=info&7;
   vec3 w=eye+ray*d;
   c=surfaceColor(val.rgb*255.,w,ray,d,mat,info);
+  if(area>=0&&d<110.&&cloud<.92&&night<.9){
+   // World-space cloud shadows remain anchored when the camera turns.
+   vec2 field=(w.xz+w.yy*vec2(.43,.55))*vec2(.043,.028)+t*vec2(.043,.016);
+   float gap=sm((ns(field)+.18*ns(field*2.7)-.39)*3.2);
+   float direct=(1.-cloud)*(1.-night)*sat((110.-d)*.021);
+   c*=1.+(gap-.59)*direct*.155;
+   c+=vec3(14.,5.,-6.)*gap*twilight*direct;
+  }
   float veil=sat((d-9.)*.00376+.22*sm((eye.y-w.y-12.)*.052)+.17*sm((d-61.)*.015));
   float f=fog*d;
   c=mix(c,haze,1.-(1.-veil)/(1.+f+f*f*.72));
  }
  c=mix(c,haze,seam*sm((d-5.)*.057));
+ if(area>=0&&twilight>.01){
+  float glow=sat(dot(normalize(ray),vec3(.61,.16,.775)));
+  glow*=glow;glow*=glow;
+  c+=vec3(38.,16.,-4.)*glow*glow*twilight*(1.-cloud)*sat((d-5.)*.021);
+ }
  float gray=dot(c,vec3(.25,.60,.15));
  c=mix(c,gray*vec3(.68,.79,.89)+vec3(0,4,7),cloud*(mat==3?.29:.84));
- float light=lamp*sat(1.1-1.85*dot(viewPos*lens,viewPos*lens))*sat(1.-d*.037);
+ vec2 cone=viewPos*lens+vec2(0.,.057);
+ float r=dot(cone,cone);
+ float light=lamp*(.53*sm(1.05-1.36*r)+.47*sm(1.-5.3*r))*sat(1.-d*.037);
  c=mix(c,c*vec3(.125,.179,.244)+vec3(0,0,6.2),sat(night*(1.-light*.95)))+vec3(76,64,45)*light;
  if(area>=0&&depth>=1.&&ray.y>.12&&night>.58&&fog<.028&&cloud<.78){
   vec3 n=normalize(ray);

@@ -29,7 +29,7 @@ class Trek{
   this.surfaceSnow=prior?.skyEnd?.snow??null;
   this.layoutId=g.layout();
   this.sea=index===10?{entered:false,cleared:false,doubt:0,bump:0,wander:0,turns:0,walk:0}:null;
-  planRegion(this,prior,run);outfitState(this,prior);
+  planRegion(this,prior,run);outfitState(this,prior);beginSolo(this,prior);
   this.y=g.ground(this.x,0)+1.65;this.yaw=this.aim(7);this.pitch=this.slope();this.climate();
  }
  get end(){return this.i>=19?219:endOf(this.i)}
@@ -48,7 +48,7 @@ class Trek{
    return Math.max(-.38,Math.min(.26,Math.atan2(dy,d)-.12))
   }
   return Math.atan2(this.g.ground(this.g.trail(this.z+d),this.z+d)-this.g.ground(this.x,this.z),d)-.11}
- get stats(){return {run:this.run,health:this.health,uv:this.uv,latency:this.latency,blind:this.blind,eyeRest:this.eyeRest,guard:this.guard,records:this.records.slice(),damage:this.damage,...trailStats(this),...wornStats(this),used:this.t,low:this.tempMin,wind:this.windMax,hurt:this.hurt,bruises:this.bruises,miss:this.chapterMistakes,observed:this.recorded?this.species:0,scared:this.scared,heat:this.heat,batt:this.batt,stamina:this.stamina,wet:this.wet,shell:this.shell,full:this.full,drink:this.drink,bag:{...this.bag},steady:this.steady,injuryCd:this.injuryCd,lamp:this.lamp,caution:this.caution,phase:this.phase,elapsed:this.elapsed,skyEnd:Object.fromEntries(['fog','rain','dark','flakes','storm','hail','air','snow','wind'].map(k=>[k,this[k]]))}}
+ get stats(){return {afterTale:this.afterTale,stress:this.stress,peakStress:this.peakStress,recentTales:this.recentTales,breatheAt:this.breatheAt,run:this.run,health:this.health,uv:this.uv,latency:this.latency,blind:this.blind,eyeRest:this.eyeRest,guard:this.guard,records:this.records.slice(),damage:this.damage,...trailStats(this),...wornStats(this),used:this.t,low:this.tempMin,wind:this.windMax,hurt:this.hurt,bruises:this.bruises,miss:this.chapterMistakes,observed:this.recorded?this.species:0,scared:this.scared,heat:this.heat,batt:this.batt,stamina:this.stamina,wet:this.wet,shell:this.shell,full:this.full,drink:this.drink,bag:{...this.bag},steady:this.steady,injuryCd:this.injuryCd,lamp:this.lamp,caution:this.caution,phase:this.phase,elapsed:this.elapsed,skyEnd:Object.fromEntries(['fog','rain','dark','flakes','storm','hail','air','snow','wind'].map(k=>[k,this[k]]))}}
  climate(){
   const h=this.hard,t=this.t,z=this.i?this.best:this.best*END/this.end,s=this.seed;
   const f=limit((z+.35*this.late+Math.sin(t*.067+s)*6-28)/154)*2;
@@ -199,7 +199,7 @@ class Trek{
   if(d>edge+.1){this.edgeTime+=dt;if(this.edgeTime>.8||d>edge+1.2){this.finish(this.knife||this.rock?'fall':'lost');return}}else this.edgeTime=0;
   const h=this.hard?1.25:1,ice=this.hail+this.flakes*.61;
   let strain=(this.rock?3.5:0)+(fast?(this.rock?28:8):0)+gust*(this.knife?28:13)+ice*6+(this.dark>.6&&!this.lamp?10:0)+(this.stamina<25?10:0)+(this.exposed?20:0);
-  strain+=this.powderLoad*(fast?5.2:1.5);
+  strain+=limit((this.stress-55)/45)*(fast?12:4);strain+=this.powderLoad*(fast?5.2:1.5);
   if(this.bag.boots)strain*=1.09-.35*this.condition.boots/100;strain+=burden*4+this.rime*5;
   if(this.drink<18)strain+=3;if(this.full<12)strain+=2;
   this.steady=limit(this.steady+dt*(resting?19:shuffling?6-strain*.11*h:this.caution?9-strain*.26*h:6-strain*motion*h),100);

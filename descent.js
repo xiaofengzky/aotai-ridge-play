@@ -63,7 +63,7 @@ function teamCheck(){
   if(patch)p.bag.patch-=patch;
   if(heat)p.minuteShift+=detour.id===1?18:12;
   if(energy<-13)p.caution=true;
-  p.team=true;p.teamChoice=name;
+  p.team=true;p.teamChoice=name;entry(p,'接应点清点',name,desc);
   p.auto=p.stamina>5&&p.heat>0;
   updateHud();save();resume();notify('人员已清点，继续向接应点转移。',3)
  }]);
@@ -78,6 +78,8 @@ function stopReturn(){
  const session=detour;
  const outcome={result:p.result,clock:p.clock,health:p.health,secs:Math.floor(p.t),count:p.records.length,team:p.teamChoice,top:p.best,heat:Math.ceil(p.heat)};
  if(!session.training){
+  outcome.report=reportFor(p.result?'fail':'down',p,p.result?{title:'下撤中止',advice:'这次转移耗尽了剩余余量。更早评估下撤，给转移留出时间。'}:{});
+  keepReport(outcome.report);
   if(!p.result){session.outcome=outcome;book.exit=session;persist()}
   else {delete book.exit;persist()}
  }
@@ -91,8 +93,9 @@ function endReturn(o){
  const menu=()=>{home();openAtlas()};
  const actions=d.training?[['其他下撤演练',menu,'primary'],['再试一次',retry],['返回开场',home]]:
  [[o.result?'重试下撤':'返回开场',o.result?retry:home,'primary'],['回到下撤前',rewindReturn]];
+ if(o.report)actions.splice(1,0,reviewButton(o.report,()=>endReturn(o)));
  if(o.result&&!d.training)actions.push(['返回开场',home]);
- showModal((d.training?'下撤演练':'山程结局')+'　/　'+r.name,o.result?'转移中止 · '+(fail[o.result]||'行动受阻'):'全员抵达接应点',
+ showModal((d.training?'下撤演练':'山程结局')+'　/　'+r.name,o.result?'转移中止 · '+(fail[o.result]||'行动受阻'):d.training?'全员抵达接应点':'及时下撤 · 评价 S',
  `<p>${o.result?'下山也要消耗体力。拖到最后才决定折返，可能连转移的余力都没有。':'橙色帐篷前，队员一个个报出名字。山峰仍在云里。今天，所有人一起下了山。'}</p>
  <p class="fact">${d.origin}　·　${o.clock}<br>下撤用时 ${Math.floor(o.secs/60)} 分 ${o.secs%60} 秒　生命 ${o.health}　保暖 ${o.heat}
  <br>${o.team||'尚未完成队伍清点'}　·　途中记录 ${o.count} 条</p>
@@ -101,11 +104,11 @@ function endReturn(o){
 function returnPause(){
  save();
  const d=detour,r=valleys[d.id];
- const actions=[['继续下撤',resume,'primary'],['查看地图',()=>openAtlas(d.id,returnPause)]];
+ const actions=[['继续下撤',resume,'primary'],...(d.training?[]:[['状态与求援',fieldMenu,'secondary sosLink']]),['查看地图',()=>openAtlas(d.id,returnPause)]];
  if(d.training)actions.push(['重新演练',()=>launch(19+d.id)],['退出演练',home]);
  else actions.push(['存档与选点',()=>checkpoints(returnPause,true)],['保存并退出',hold],['回到下撤前',()=>showModal('回溯模拟','回到下撤前？','<p>本次下撤的进度会清除，背包与身体状态将复原。</p>',[['确认回溯',rewindReturn,'primary'],['继续下撤',resume]],returnPause)]);
  showModal(d.training?'独立演练　/　不写入山程':'下撤中　/　已暂停',r.title,
- `<p>${p.clock}　·　${p.node[0]}　·　${Math.floor(100*p.best/p.end)}%</p><p>沿模拟地形行进，途中与队员汇合，目标是橙色接应帐篷。</p>`,actions,resume)
+ `<p>${p.clock}　·　${p.node[0]}　·　${Math.floor(100*p.best/p.end)}%</p>${d.training?'':mindStrip(p)}<p>沿模拟地形行进，途中与队员汇合，目标是橙色接应帐篷。</p>`,actions,resume)
 }
 function returnTick(){
  if(p.result||p.z>=p.end){stopReturn();return true}

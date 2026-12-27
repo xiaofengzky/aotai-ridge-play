@@ -7,16 +7,27 @@ function drills(){
  const cards=Object.entries(eventInfo).filter(([k])=>k!=='powder').sort(([a],[b])=>{
   const first=['charge','flood','gust'];return (first.includes(a)?first.indexOf(a):3)-(first.includes(b)?first.indexOf(b):3)
  }).map(([key,[name,,i]])=>`<button data-test="${key}"><strong>${name}</strong><small>${chapters[i][0]}</small></button>`).join('');
- showModal('V11　/　独立演练不影响山程存档','险情演练',`
+ showModal('V14　/　独立演练不影响山程存档','险情演练',`
+ <div class="seasonPair newRuns">
+ <button class="baseDrill" data-test="radio">${glyph('signal')}<span><strong>风雪搜救</strong><small>调谐信号，争取时间</small></span></button>
+ <button class="baseDrill snowWalk" data-test="alone">${glyph('feet')}<span><strong>独行回声</strong><small>天黑前，身后传来脚步</small></span></button></div>
  <button class="baseDrill seaWalk" data-test="sea"><svg><use href="#atlas"/></svg><span><strong>石海寻路</strong><small>岩块和险情每局变化，自己找路穿过双岩</small></span></button>
  <div class="seasonPair"><button class="baseDrill snowWalk" data-test="powder">${glyph('feet')} <span><strong>雪地留痕</strong><small>回望脚印，看新雪掩埋来路</small></span></button>
  <button class="baseDrill" data-test="base">${glyph('tent')} <span><strong>雪地营地</strong><small>选址、加固帐篷，留意阵风</small></span></button></div>
- <div class="drillGrid">${cards}</div>`,[['返回开场',home,'secondary']],home);
+ <div class="drillGrid">${cards}</div>`,[['历史复盘',()=>historyPage(drills)],['返回开场',home,'secondary']],home);
  panel.classList.add('drillPanel');
  panel.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>beginDrill(b.dataset.test))
 }
-function beginDrill(type){lesson=type;launch(type==='base'||type==='sea'?10:eventInfo[type][2])}
+function beginDrill(type){lesson=type;launch(type==='alone'||type==='radio'?8:type==='base'||type==='sea'?10:eventInfo[type][2])}
 function primeDrill(a,type){
+ if(type==='radio'||type==='alone'){
+  a.plan=[];a.species=0;a.cache=null;a.auto=type==='alone';a.taleAt=56;
+  a.z=a.best=52;a.x=a.g.trail(a.z);a.y=a.g.soleHeight(a.x,a.z)+1.65;
+  a.yaw=a.aim(7);a.pitch=a.slope();a.stress=a.peakStress=66;a.minuteShift=20;
+  a.sky=type==='radio'?['风雪','强风','雾']:['夕照','雾','强风'];
+  a.climate();a.batt=type==='radio'?16:26;a.heat=type==='radio'?39:71;
+  a.stamina=55;a.wet=.43;a.bag.patch=1;return
+ }
  if(type==='sea'){
   a.sea.entered=true;a.z=a.best=36;a.x=1.1;a.yaw=0;a.pitch=.035;
   a.y=a.g.soleHeight(a.x,a.z)+1.65;a.auto=false;a.species=0;
@@ -60,6 +71,10 @@ function primeDrill(a,type){
  }
 }
 function pauseLesson(){
+ if(lesson==='alone'||lesson==='radio'){
+  showModal('演练已暂停','独行回声',mindStrip(p)+'<p>压力会随着黑暗、失温和险情上升。留意脚步声和呼吸的变化。</p>',
+   [['继续演练',resume,'primary'],['状态与求援',fieldMenu],['其他演练',drills],['返回开场',home]],resume);return
+ }
  if(lesson==='sea'){
   showModal('演练已暂停','石海寻路',
    `<p>拖动画面调整朝向，点「直行」或用摇杆移动。寻找远处两根高岩柱之间的缺口。可以踩过矮岩，巨石得绕开。</p>
@@ -75,6 +90,7 @@ function pauseLesson(){
 }
 function lessonDone(a,type){
  if(a.result||a.z>=a.end)return true;
+ if(type==='alone'||type==='radio')return a.t>=35&&!a.afterTale;
  if(type==='sea')return a.sea.cleared;
  if(type==='base')return false;
  if(type==='powder')return a.t>=44;
@@ -86,6 +102,11 @@ function lessonDone(a,type){
 function debrief(){
  active=false;
  const type=lesson,base=type==='base',q=eventInfo[type];
+ if(type==='alone'||type==='radio'){
+  const r=reportFor(p.result?'fail':'live',p,{title:'独行回声',advice:'压力越高，快跑时消耗的平衡越多。回看刚才的决定。'});
+  showModal('独立演练　/　结束','脚步声停了',mindStrip(p)+'<p>天色越暗，山里的风声就越像脚步。</p>',
+   [['查看记录',()=>reportPage(r,drills,'其他演练'),'primary'],['再试一次',()=>beginDrill(type)],['其他演练',drills]],home);return
+ }
  if(type==='sea'){
   const end=p.sea.cleared?'穿过双岩':({lost:'迷失在石海',time:'暴露时间过长',fall:'从坡缘滑落',injury:'生命耗尽',hurt:'跌伤加重',cold:'严重失温',dry:'水分耗尽',hunger:'饥饿难行'})[p.result]||'提前收营';
   const seconds=Math.floor(p.t);
