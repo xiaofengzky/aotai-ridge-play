@@ -177,7 +177,6 @@ async function launch(i,restore=false){
   else if(lesson==='radio')searchUI(startSearch(p),drills);
   else if(lesson==='alone')notify('天色渐暗。听听脚下的声音。',3);
   else if(lesson==='sea')notify('拖动转向，自己找缺口，穿过远处的双岩。',6);
-  else if(lesson==='powder')notify('沿山脊走一段，稍后会停下让你回望。',4.1);
   else if(lesson==='base')notify('收下眼前的气罐，点帐篷勘察营位。留意休整时的阵风。',6)
  }catch(err){
   console.error(err);const again=lesson,route=detour,retryBook=book;loading=false;curtain.hidden=true;home();
@@ -306,7 +305,6 @@ function interact(){
  if(cautionLabel(p)){respond(p);updateHud();return}
  if(localPack(p)&&!p.episode&&!p.bull){notify(retrieve(p));save();return}
  if(nearby(p)){inspectCache();return}
- if(peekLabel(p)){viewPrints(p);updateHud();return}
  if(!p.canAct||p.decision)return;
  const [title,q,yes,no,note]=p.info.slice(7);
  const choose=right=>{
@@ -511,7 +509,7 @@ function updateHud(){
  hudText('shell',!p.bag.shell?'无外套':p.shell?'已穿戴':'穿外套');$('shell').disabled=!p.bag.shell;
  hudText('scan',p.scan>0?'定位 '+Math.ceil(p.scan):'定位');
  liveStatus();
- let marker=$('marker');marker.hidden=p.trackView||p.out>.28||p.eyes>.25||p.scan<=0||p.canAct;
+ let marker=$('marker');marker.hidden=p.out>.28||p.eyes>.25||p.scan<=0||p.canAct;
  marker.classList.toggle('bearing',field);
  if(!marker.hidden&&field){
   marker.style.left='50%';marker.style.top='28%';
@@ -532,7 +530,7 @@ function snowfield(){
  let power=(p.flakes+p.rain)*Math.min(1,.45+p.gust*.4+p.wind*.013)*(under?.15:1);
  let n=Math.min(particles.length,Math.floor(particles.length*particleBudget*power*(weakMotion?.25:1)));
  if(n>0){
-  const s=p.flakes,yaw=p.trackView?p.trackYaw:p.yaw,angle=p.trackView?p.trackPitch:p.pitch;
+  const s=p.flakes,yaw=p.yaw,angle=p.pitch;
   paint.lineCap='round';
   const cosYaw=Math.cos(yaw),sinYaw=Math.sin(yaw),slant=Math.sin(p.windAngle-yaw)*.9;
   for(let j=0;j<n;j++){
@@ -586,9 +584,8 @@ function draw(){
   const recoil=clamp((p.impact-.83)/.77)**2;
   pitch+=recoil*(.18+.055*Math.sin(p.t*51));yaw+=recoil*.076*Math.sin(p.t*39)
  }
- if(p.trackView){yaw=p.trackYaw;pitch=p.trackPitch}
  engine.animal(p.species&&!p.passed?p.species:0,p.wildZ,p.watch);
- engine.hiker(p.phase*.5,step*swing,+p.caution,p.trackView?0:1+(p.bag.boots?2:0)+(p.shell?4:0));
+ engine.hiker(p.phase*.5,step*swing,+p.caution,1+(p.bag.boots?2:0)+(p.shell?4:0));
  syncObjects();
  const rot=(Math.sin(p.phase*.5)*.21*step+p.gust*p.bias*(p.caution?.43:1.65)+(1-p.steady/100)*Math.sin(p.t*3.1)*1.1)*swing;
  const args=[scene.width,scene.height,lensLength(),p.x,p.y+bob,p.z,yaw,pitch,p.elapsed,p.fog,p.storm,p.dark,p.snow,Number(p.lamp),p.wind];

@@ -7,12 +7,12 @@ function drills(){
  const cards=Object.entries(eventInfo).filter(([k])=>k!=='powder').sort(([a],[b])=>{
   const first=['charge','flood','gust'];return (first.includes(a)?first.indexOf(a):3)-(first.includes(b)?first.indexOf(b):3)
  }).map(([key,[name,,i]])=>`<button data-test="${key}"><strong>${name}</strong><small>${chapters[i][0]}</small></button>`).join('');
- showModal('V14　/　独立演练不影响山程存档','险情演练',`
+ showModal('V14.1　/　独立演练不影响山程存档','险情演练',`
  <div class="seasonPair newRuns">
  <button class="baseDrill" data-test="radio">${glyph('signal')}<span><strong>风雪搜救</strong><small>调谐信号，争取时间</small></span></button>
  <button class="baseDrill snowWalk" data-test="alone">${glyph('feet')}<span><strong>独行回声</strong><small>天黑前，身后传来脚步</small></span></button></div>
  <button class="baseDrill seaWalk" data-test="sea"><svg><use href="#atlas"/></svg><span><strong>石海寻路</strong><small>岩块和险情每局变化，自己找路穿过双岩</small></span></button>
- <div class="seasonPair"><button class="baseDrill snowWalk" data-test="powder">${glyph('feet')} <span><strong>雪地留痕</strong><small>回望脚印，看新雪掩埋来路</small></span></button>
+ <div class="seasonPair"><button class="baseDrill snowWalk" data-test="powder">${glyph('feet')} <span><strong>雪地留痕</strong><small>新雪渐深，脚步渐沉</small></span></button>
  <button class="baseDrill" data-test="base">${glyph('tent')} <span><strong>雪地营地</strong><small>选址、加固帐篷，留意阵风</small></span></button></div>
  <div class="drillGrid">${cards}</div>`,[['历史复盘',()=>historyPage(drills)],['返回开场',home,'secondary']],home);
  panel.classList.add('drillPanel');
@@ -118,7 +118,7 @@ function debrief(){
    [['换一片石海',()=>beginDrill('sea'),'primary'],['其他演练',drills],['返回开场',home]],drills);
   return
  }
- const review={powder:'新雪填平了脚印。厚雪会拖慢行进，穿登山靴能减少额外消耗。驻足后可随时回望足迹。',flood:'道路被淹时，停步等待水位回落。水退后，石面仍会湿滑。',strap:'背带松脱时走动会加快体力流失，停下来系紧只需要 3 秒。',glare:'未戴雪镜时，雪面暴露达到上限后会延迟发作。戴上雪镜无法立刻消除已经累积的损伤。',squall:'风墙里视野和定位同时消失，继续移动会迅速消耗平衡与保暖。',charge:'继续靠近会触发冲撞。留出空间，让它自行离开。',freeze:'保护电池能减缓额外耗电，留给头灯、定位或天气电台使用。',rain:'外套可以减轻淋湿。如果衣服已经湿透，在山程模式里还能扎营烘干。'};
+ const review={powder:'新雪填平了脚印。厚雪会拖慢行进，穿登山靴能减少额外消耗。',flood:'道路被淹时，停步等待水位回落。水退后，石面仍会湿滑。',strap:'背带松脱时走动会加快体力流失，停下来系紧只需要 3 秒。',glare:'未戴雪镜时，雪面暴露达到上限后会延迟发作。戴上雪镜无法立刻消除已经累积的损伤。',squall:'风墙里视野和定位同时消失，继续移动会迅速消耗平衡与保暖。',charge:'继续靠近会触发冲撞。留出空间，让它自行离开。',freeze:'保护电池能减缓额外耗电，留给头灯、定位或天气电台使用。',rain:'外套可以减轻淋湿。如果衣服已经湿透，在山程模式里还能扎营烘干。'};
  const reason=p.result?'模拟行动中止':p.damage?'受伤 · 生命 −'+p.damage:
  type==='glare'&&(p.blind||p.latency)?'雪盲发作':type==='glare'?'眼睛受到保护':
  type==='powder'?'风雪渐停':type==='charge'?(p.scared?'避开冲撞':'安全避让'):type==='freeze'?'电量消耗 '+Math.ceil(p.startEnergy-p.batt)+'%':
@@ -130,7 +130,7 @@ function debrief(){
  [['再来一次',()=>beginDrill(type),'primary'],['其他演练',drills],['返回开场',home]],drills)
 }
 function liveStatus(){
- const action=p.canAct?'阅读告示':cautionLabel(p)||(localPack(p)&&!p.episode&&!p.bull?'取回物资':nearby(p)?'查看遗留物':peekLabel(p));
+ const action=p.canAct?'阅读告示':cautionLabel(p)||(localPack(p)&&!p.episode&&!p.bull?'取回物资':nearby(p)?'查看遗留物':'');
  $('interact').hidden=!action;
  if(action)hudText('interact',action);
  const alert=$('incident');

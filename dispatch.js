@@ -96,7 +96,7 @@ function fieldMenu(){
 function soloStep(a,dt){
  if((lesson&&lesson!=='alone')||detour?.training)return false;
  moodTick(a,dt);
- if(a.episode||a.bull||a.trackView||a.exposed||a.canAct||a.safeToWait||a.impact>.05||a.z>a.end-6)return false;
+ if(a.episode||a.bull||a.exposed||a.canAct||a.safeToWait||a.impact>.05||a.z>a.end-6)return false;
  const news=followUp(a);
  if(news){notify(news,6);save()}
  if(!a.taleAt||a.best<a.taleAt||a.edgeTime>0||a.hold>0)return false;

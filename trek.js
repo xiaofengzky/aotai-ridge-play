@@ -25,7 +25,7 @@ class Trek{
    this.spent=this.stamina<1;
    if(!prior.bag){this.hurt=0;this.stamina=Math.max(this.stamina,65);this.heat=Math.max(this.heat,60)}
   }
-  this.steps=[];this.stepGap=0;this.snowFill=0;this.trackView=false;
+  this.steps=[];this.stepGap=0;this.snowFill=0;
   this.surfaceSnow=prior?.skyEnd?.snow??null;
   this.layoutId=g.layout();
   this.sea=index===10?{entered:false,cleared:false,doubt:0,bump:0,wander:0,turns:0,walk:0}:null;
@@ -74,7 +74,6 @@ class Trek{
  action(key){
   if(this.result)return;
   if(key==='go'){
-   this.trackView=false;
    if(this.canShuffle){
     this.shuffleAuto=!this.shuffleAuto;this.auto=false;
     this.tell(this.shuffleAuto?'沿视线缓慢挪步，再点一次停下':'已停步，仍可环顾');return
@@ -90,7 +89,6 @@ class Trek{
   if(key==='shell'){if(!this.bag.shell){this.tell('这次没有带防风雨外套。');return}this.shell=!this.shell;this.tell(this.shell?'穿好外层，减轻风雨造成的热量流失':'收起外层，体力消耗稍有下降')}
   if(key==='lamp'){if(!this.lamp&&this.batt<1){this.tell('电量不足');return}this.lamp=!this.lamp;this.tell(this.lamp?'已开启头灯':'头灯已关闭')}
   if(key==='scan'){
-   this.trackView=false;
    if(this.out>.32){this.tell('风雪太大，方向不可见');return}
    if(this.batt<5){this.tell('电量不足，无法读取信标');return}
    if(this.scan>0)return;
@@ -140,14 +138,15 @@ class Trek{
   }
   const field=inSea(this);
   let resting=Math.abs(fr)+Math.abs(side)<.06&&!this.auto;
-  if(turn||looking||this.episode||this.bull)this.trackView=false;
   if(turn){this.yaw+=turn*1.64*dt;this.lookAt=this.t}
   const desire=field?0:wrap(this.aim(3.3)-this.yaw);
+  // Following a trail controls the feet. Keep both view angles while looking behind.
+  const rearView=this.auto&&!field&&Math.abs(desire)>Math.PI/2;
   if(this.auto){
-   if(!field&&!looking&&this.t-this.lookAt>1.5)this.yaw+=desire*dt*2.6;
+   if(!field&&!looking&&!rearView&&this.t-this.lookAt>1.5)this.yaw+=desire*dt*2.6;
    fr=1;side=0;run=false;
   }else if(Math.abs(this.offset||0)<1.65&&!shuffling&&!field&&!looking&&fr>.12&&Math.abs(side)<.34&&this.t-this.lookAt>.84&&Math.abs(desire)<.91)this.yaw+=desire*dt*(this.hard?1.15:1.86);
-  if(this.pitch>-.72&&!shuffling&&!resting&&!looking&&this.t-this.lookAt>2)this.pitch=mix(this.pitch,this.slope(),dt*1.45);
+  if(!rearView&&this.pitch>-.72&&!shuffling&&!resting&&!looking&&this.t-this.lookAt>2)this.pitch=mix(this.pitch,this.slope(),dt*1.45);
   let dir=field?this.yaw:this.retreat>0?Math.atan2(this.x-this.g.trail(this.z-3),3):this.auto?this.aim(2.75):this.yaw;
   const burden=limit((packMass(this)-14)/8);
   this.footSlip=Math.max(0,this.footSlip-dt);
@@ -258,15 +257,10 @@ function settleSnow(a,dt){
   while(a.steps.length&&a.snowFill-a.steps[0][4]>.88)a.steps.shift();
   if(a.snow<.085)a.steps.length=0;
  }
- if(demo&&!a.firstStop&&a.t>=12){
-  a.auto=false;a.firstStop=true;
-  a.tell('停下了。回望足迹，看看新雪盖住来路。',4.4)
- }
 }
 function leavePrint(a,px,pz){
  const x=a.x-px,z=a.z-pz,d=Math.hypot(x,z);
  if(d<.0001)return;
- a.trackView=false;
  if(a.snow<.16){a.stepGap=0;return}
  a.stepGap+=d;
  if(a.stepGap<(a.caution?.5:.69))return;
@@ -275,22 +269,6 @@ function leavePrint(a,px,pz){
  a.steps.push([a.x+side*z*.125/d,a.z-side*x*.125/d,Math.atan2(x,z)+side*.1,side,a.snowFill,limit(a.snow*2.37)]);
  if(a.steps.length>32)a.steps.shift()
 }
-function peekLabel(a){
- if(a.trackView)return '看向前方';
- if(a.episode||a.bull||a.auto||a.speed>.1||a.retreat)return '';
- return a.steps.length>=3?'回望足迹':''
-}
-function viewPrints(a){
- if(!peekLabel(a))return;
- a.trackView=!a.trackView;
- if(a.trackView){
-  const steps=a.steps,q=steps[Math.max(0,steps.length-5)];
-  a.trackYaw=Math.atan2(q[0]-a.x,q[1]-a.z);
-  const y=a.g.soleHeight(q[0],q[1]);
-  a.trackPitch=Math.atan2(y-a.y,Math.max(1.6,Math.hypot(q[0]-a.x,q[1]-a.z)))-.19
- }
-}
-
 // The seed travels with the save. Retrying a chapter rolls fresh rock fractures.
 function freshRoll(){return 1+Math.floor(Math.random()*2147483646)}
 function inSea(a){return !!(a.sea?.entered&&!a.sea.cleared)}
@@ -353,7 +331,7 @@ function fieldWarning(a){
  if(a.exposed)return '脚下是陡坡 · 留意山梁';
  if(s.doubt>.7)return '即将迷失 · 停下辨认来路';
  if(s.bump>a.t)return a.z<19?'回到了石海入口':a.z>206?'岩壁封住了山口 · 找双岩之间的缺口':'巨岩挡路 · 试试从侧面绕行';
- if(s.doubt>=.32)return '方向不明 · 可回望足迹或定位';
+ if(s.doubt>=.32)return '方向不明 · 地形越来越陌生';
  if(Math.abs(a.offset)>11)return '石坡越来越陡 · 正在偏离山梁';
  if(a.best-a.z>9)return '这片岩石似乎见过';
  return ''
