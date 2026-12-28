@@ -28,7 +28,7 @@ function passingSky(a){
  if(!b)return;
  const {low,peak:k,mode,dist}=b;
  const overcast=k*.94;
- const snow=limit((3-a.air+5*k)/3);
+ const snow=a.summer?0:limit((3-a.air+5*k)/3);
  const wet=k*(mode===2?.13:1);
  a.wind+=b.wind;
  a.windAngle=wrap(a.windAngle+wrap(Math.atan2(-b.x,-b.z)-a.windAngle)*k*.8);
@@ -49,7 +49,7 @@ function bankForecast(a){
  if(!now)return '';
  const near=[12,24,36,48].map(dt=>bankAt(a,dt)).reduce((x,y)=>x.peak>y.peak?x:y);
  if(now.peak>.34&&now.dist<0)return '云带正从山脊移开。';
- if(near.peak>.3||now.peak>.34)return near.mode===2?'低云压向山口，洼地可能积雾。':a.air<=3?'冷锋靠近，山脊可能出现吹雪。':'雨带接近，风力可能增强。';
+ if(near.peak>.3||now.peak>.34)return near.mode===2?'低云压向山口，洼地可能积雾。':!a.summer&&a.air<=3?'冷锋靠近，山脊可能出现吹雪。':'雨带接近，风力可能增强。';
  return ''
 }
 // Record a return only after a substantial excursion. Nothing from the log

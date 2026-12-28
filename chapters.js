@@ -103,3 +103,122 @@ const weather={
 const names=['','羚牛','血雉','鼠兔','斑羚','麻雀'];
 const population=[5,2,0,3,1,0,4,0,2,0,0,3,0,0,0,0,4,2,5];
 const factsWild=['','金棕色的成年羚牛让出一条缝，幼崽还在后面。','红色羽毛一闪，小群血雉在林下活动。','一对短圆耳朵探出石缝，随即缩了回去。','青灰色的斑羚在坡边停了一下，随即跃开。'];
+
+// The two main journeys have separate saves. A fixed scenario has no
+// journey season and owns its own weather, wildlife and lighting.
+let journeySeason='winter';
+const seasonLabel=s=>s==='summer'?'夏季':'冬季';
+const seasonMesh=s=>s==='summer'?1:s==='winter'?2:0;
+const summerSkies=[
+ '晨光 薄云 晴','薄云 阵雨 雾','晴 薄云 阵雨','雾 晴 夕照',
+ '晨光 晴 薄云','薄云 强风 雾','晴 阵雨 雷雨','薄云 雷雨 雾','薄云 夕照 暮色',
+ '晨光 薄云 雾','薄云 雾 强风','晴 阵雨 放晴','雾 阵雨 夕照',
+ '晨光 薄云 强风','晴 雷雨 放晴','薄云 雾 夕照',
+ '晨光 雾 薄云','阵雨 强雨 放晴','薄云 晴 夕照',
+ '雾 阵雨 晴','阵雨 强雨 薄云','冷雨 雾 放晴'
+];
+const winterSkies=[
+ '晨光 薄云 晴','雾 薄云 晴','薄云 雾 冰粒','雾 雪 夕照',
+ '晨光 晴 强风','强风 浓雾 冰粒','雾 晴 雪','薄云 冰粒 夕照','暮色 夜雾 夜雾',
+ '晨光 浓雾 风雪','雪 强风 冰粒','强风 晴 薄云','薄云 雾 夕照',
+ '晨光 强风 风雪','雪 冰雹 放晴','晴 雾 暮色','晨光 雪 雾',
+ '雾 薄云 晴','薄云 夕照 暮色','雾 雪 晴','雾 冷雨 薄云','风雪 雾 放晴'
+];
+function seasonChapter(i,s){
+ const q=i<19?chapters[i]:returnInfo(i);
+ if(!s)return q;
+ const c=q.slice(),hot=s==='summer';
+ c[1]=(hot?summerSkies:winterSkies)[i];
+ if(i===3)c[5]=hot?'盆景园 · 怪树林|枝梢透出浅绿，灌丛贴着地面横生。':'盆景园 · 怪树林|针叶间透出灰白的枝条，山风把树冠压向一侧。';
+ if(i===16)c[4]=hot?'大文公庙一带|树冠合在一起，枝尖的水滴落到石墙上。':'大文公庙一带|风穿过稀疏的树梢，低矮的洞门隐在石墙里。';
+ if(!hot)return c;
+ if(i===3)c[8]='同伴说旧图上画着庙，今晚的雷雨应该不用管了。';
+ if(i===5)c[5]='鱼脊状山梁|谷底的云翻过窄梁，刚才还能看见的坡面只剩下白茫茫一片。';
+ if(i===7)c[5]='梁二峰|碎石在脚底挪动，湿的石面映出一片天光。';
+ if(i===8){c[4]='林下鞍部 · 旧称“2800”|枝梢的最后一缕日光渐渐暗了。';c[6]='南天门一带|山体向小路挤过来，林子比开阔地暗得更早。'}
+ if(i===9){c[4]='塔一|晨雾露出一角石塔，潮气还留在岩缝里。';c[6]='塔三|云影掠过石坡，回望时已经看不清上一座峰。'}
+ if(i===10)c[4]='西塬|草簇越来越少，湿润的地衣沿着岩面铺开。';
+ if(i===14)c[5]='风口|云下的石块忽明忽暗，风声连成一片。';
+ if(i===15)c.splice(7,5,'水边的倒影','同伴想踩上长满湿苔的斜岩拍湖面。','退回稳固地面，离开水边','踩到斜岩边缘拍照','湿岩容易打滑。模拟里的一次失衡，也可能让你付出整段行程的代价。');
+ if(i===21)c[5]='湿滑石脊|';
+ return c
+}
+// The encounter draw is saved with the chapter. Weather changes animal
+// behaviour without rerolling a sighting on reload or labelling it in the HUD.
+const warmFauna=[
+ '555505','222540','224300','311220','111130','443100','443110','443000',
+ '222130','330000','000000','333440','334400','111430','443000','330000',
+ '442210','222540','555550'
+];
+const coldFauna=[
+ '555500','221140','211440','211400','143000','440000','440300','400000',
+ '211100','300000','000000','330000','300000','413000','400000','000000',
+ '211140','221100','555000'
+];
+function seasonalRoll(a,dice){
+ const i=a.i,hot=a.summer;
+ if(i<19){
+  const group=(hot?warmFauna:coldFauna)[i];
+  a.species=Number(group[Math.floor(dice()*group.length)])
+ }
+ const sky=a.sky.slice();
+ if(i>0&&i!==18){
+  const ridge=a.high&&i!==8||i===21;
+  if(dice()<.47)sky[1]=(hot?(ridge?['晴','雾','强风','阵雨','雷雨']:['薄云','阵雨','晴','雾','强雨']):
+    ridge?['雪','薄云','强风','风雪','浓雾']:['薄云','雾','雪','晴'])[Math.floor(dice()*(hot||ridge?5:4))];
+  if(hot&&[6,7,11,12,14,15].includes(i)&&dice()<(a.hard?.56:.31))sky[2]='雷雨';
+  if(!hot&&i===10&&dice()<.55)sky[2]='风雪';
+ }
+ a.skyRoll=a.sky=sky;
+ if(!i||i>=18)return;
+ let pool=pools[i].slice();
+ if(hot){
+  pool=pool.filter(k=>!['squall','glare','freeze','ice'].includes(k));
+  if(a.high&&i!==8)pool.push('rain','mist','gust',i%2?'hail':'rocks');
+  else pool.push('rain','mist','strap');
+  if(i===1||i===17)pool.push('flood')
+ }else if(a.high&&i!==8){
+  pool=pool.filter(k=>k!=='rain');
+  pool.push('ice',i%2?'freeze':'squall')
+ }else if([2,3,8,16].includes(i))pool.push('ice','freeze');
+ a.plan=rollEvents([...new Set(pool)],dice,a.hard)
+}
+function seasonBase(a){
+ const valley=a.i===0||a.i===18||a.i===1||a.i===17||a.i===20;
+ if(a.summer){
+  a.air+=valley?15:a.high||a.i===21?10:13;
+  a.snow=a.flakes=0;
+  a.dark*=.58;
+  a.wind*=.91;
+ }else{
+  a.air-=valley?5:3;
+  if(a.air<1&&a.rain>.08){a.flakes=Math.max(a.rain,a.flakes);a.rain=0;a.weather=a.dark>.6?'夜雪':'雪'}
+  const cover=valley?.015:a.high&&a.i!==8||a.i===21?.39:.145;
+  a.snow=limit(Math.max(a.snow,cover+.35*a.flakes+.055*Math.sin(a.seed+a.z*.033)))
+ }
+}
+function daylight(a,minutes){
+ // A compressed game day. Clock offsets include rest, radio and camp time.
+ const m=minutes%1440,hot=a.summer;
+ const dusk=limit((m-(hot?1120:1000))/(hot?90:73)),dawn=limit(((hot?340:440)-m)/75);
+ a.dusk=Math.max(dawn,dusk);
+ a.dark=Math.max(a.dark,a.dusk*.945);
+ if(a.dusk>.68&&a.weather==='晴')a.weather='晴夜'
+}
+function summerEffort(a,dt,moving,fast,grade){
+ const forest=[1,2,3,8,16,17,19,20].includes(a.i);
+ const shade=forest?.53+.24*Math.sin(a.z*.26+a.x*.49):0;
+ const sun=(1-shade)*(1-a.storm)*(1-a.dark)*limit(1-a.fog*16);
+ const load=limit((a.air-13)*.046+sun*.42+(a.shell?.26:0)+(fast?.37:0)+grade*.11);
+ a.sunLoad=limit(a.sunLoad+dt*(moving*load*.014-(1-moving)*.024-(a.rain*.022+.003+.00042*a.wind)));
+ a.drink=limit(a.drink-dt*moving*(.023*load+.047*a.sunLoad),100);
+ a.wet=limit(a.wet+dt*moving*(a.shell?(fast?.0062:.0039):.0019)*load-dt*sun*(a.shell?.00045:.0025));
+ return 1+.36*a.sunLoad
+}
+function seasonalKit(money){
+ if(journeySeason!=='summer')return packSet(money);
+ const kit={shell:1,boots:1,fleece:1,food:6,water:7,gas:1,aid:1};
+ if(money>=1000)Object.assign(kit,{food:7,water:9,cell:1,hot:2,patch:2});
+ if(money>=1400)Object.assign(kit,{food:10,water:10,cell:2,hot:3,patch:4,liner:1,hat:1,gas:2,aid:2});
+ return kit
+}

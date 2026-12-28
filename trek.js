@@ -5,8 +5,10 @@ const dayAt=i=>i<4?1:i<9?2:i<13?3:i<16?4:5;
 const dayTime=[6,8.4,11.5,15.6,6.2,8.9,11.7,14.1,17.6,6,9.7,13.1,15.7,6.2,10.6,14.9,6.2,10.1,14.5];
 const END=240,skyKeys=['fog','rain','dark','flakes','storm','hail','air','snow','wind'];
 class Trek{
- constructor(g,index,hard,prior,notify,initial,run,rushRun=false){
-  this.g=g;this.i=index;this.hard=hard;this.info=index>=19?returnInfo(index):chapters[index];this.tell=notify;
+ constructor(g,index,hard,prior,notify,initial,run,rushRun=false,season=''){
+  this.g=g;this.i=index;this.hard=hard;this.season=rushRun?'':season;
+  this.summer=this.season==='summer';this.info=seasonChapter(index,this.season);
+  this.sunLoad=prior?.sunLoad||0;this.collected=prior?.collected||0;this.collectedHere=false;this.tell=notify;
   this.sky=this.info[1].split(' ');this.species=population[index]||0;this.day=dayAt(index);
   this.gate=9;
   this.wildZ=index===0?40:index===4?91:index===3?118:104;
@@ -17,7 +19,7 @@ class Trek{
   this.bag={...(prior?.bag||initial||packSet(1000))};
   this.full=this.drink=100;this.bruises=0;this.recorded=false;this.focus=0;this.elapsed=0;
   this.decision=index!==0;
-  this.shell=!!this.bag.shell;
+  this.shell=!!this.bag.shell&&!this.summer;
   if(prior){
    for(const k of ['heat','wet','stamina','steady','batt','full','drink','lamp','caution','hurt','injuryCd','phase','elapsed'])if(Number.isFinite(prior[k])||typeof prior[k]==='boolean')this[k]=prior[k];
    this.shell=!!this.bag.shell&&prior.shell!==false;
@@ -50,7 +52,7 @@ class Trek{
    return Math.max(-.38,Math.min(.26,Math.atan2(dy,d)-.12))
   }
   return Math.atan2(this.g.ground(this.g.trail(this.z+d),this.z+d)-this.g.ground(this.x,this.z),d)-.11}
- get stats(){return {tape:trailLog.section(this),routeReview:walkSummary(this),skyShift:this.frontShift+this.minuteShift*.72,afterTale:this.afterTale,stress:this.stress,peakStress:this.peakStress,recentTales:this.recentTales,breatheAt:this.breatheAt,run:this.run,health:this.health,uv:this.uv,latency:this.latency,blind:this.blind,eyeRest:this.eyeRest,guard:this.guard,records:this.records.slice(),damage:this.damage,...trailStats(this),...wornStats(this),used:this.t,low:this.tempMin,wind:this.windMax,hurt:this.hurt,bruises:this.bruises,miss:this.chapterMistakes,observed:this.recorded?this.species:0,scared:this.scared,heat:this.heat,batt:this.batt,stamina:this.stamina,wet:this.wet,shell:this.shell,full:this.full,drink:this.drink,bag:{...this.bag},steady:this.steady,injuryCd:this.injuryCd,lamp:this.lamp,caution:this.caution,phase:this.phase,elapsed:this.elapsed,skyEnd:{...this.baseSky},groundWet:this.groundWet,surfaceSnow:this.surfaceSnow}}
+ get stats(){return {season:this.season,sunLoad:this.sunLoad,collected:this.collected,skyRoll:this.sky.slice(),tape:trailLog.section(this),routeReview:walkSummary(this),skyShift:this.frontShift+this.minuteShift*.72,afterTale:this.afterTale,stress:this.stress,peakStress:this.peakStress,recentTales:this.recentTales,breatheAt:this.breatheAt,run:this.run,health:this.health,uv:this.uv,latency:this.latency,blind:this.blind,eyeRest:this.eyeRest,guard:this.guard,records:this.records.slice(),damage:this.damage,...trailStats(this),...wornStats(this),used:this.t,low:this.tempMin,wind:this.windMax,hurt:this.hurt,bruises:this.bruises,miss:this.chapterMistakes,observed:this.recorded?this.species:0,scared:this.scared,heat:this.heat,batt:this.batt,stamina:this.stamina,wet:this.wet,shell:this.shell,full:this.full,drink:this.drink,bag:{...this.bag},steady:this.steady,injuryCd:this.injuryCd,lamp:this.lamp,caution:this.caution,phase:this.phase,elapsed:this.elapsed,skyEnd:{...this.baseSky},groundWet:this.groundWet,surfaceSnow:this.surfaceSnow}}
  climate(){
   const h=this.hard,t=this.t,z=this.i?this.best:this.best*END/this.end,s=this.seed;
   const f=limit((z+.35*this.late+Math.sin(t*.067+s)*6-28)/154)*2;
@@ -64,6 +66,7 @@ class Trek{
   if(this.i===15)this.fog*=.36;
   this.rain=v(3);this.flakes=v(4);this.dark=v(5);this.storm=v(6);this.hail=v(7);
   this.snow=limit((this.high&&this.i>8?.18:0)+v(4)*.62+this.hail*.26);
+  if(this.season)seasonBase(this);
   if(this.baseCamp)this.snow=.96;
   if(this.from&&z<23){
     const w=limit(z/23);
@@ -74,7 +77,7 @@ class Trek{
   this.baseSky??={};
   for(const key of skyKeys)this.baseSky[key]=this[key];
   front(this);passingSky(this);if(this.rush)rushClimate(this);
-  if(this.summer){
+  if(this.summerDemo){
    const start=15+1.7*Math.sin(s),u=t-start;
    const cloud=limit((u+7)/12)*limit((36-u)/13);
    this.rain=limit(u/6)*limit((28-u)/7)*(.86+.13*Math.sin(.68*t));
@@ -242,6 +245,7 @@ class Trek{
   this.full=limit(this.full-dt*(.043+effort*.047+(fast?.046:0))*(this.hard?1.08:1),100);
   this.drink=limit(this.drink-dt*(.048+effort*.058+(fast?.08:0)+Math.max(this.air,0)*.0016)*(this.hard?1.08:1),100);
   if(this.rush)drain=rushDrain(this);
+  if(this.summer)drain*=summerEffort(this,dt,effort,fast,climb);
   drain*=1+burden*.65+this.rime*.43;
   if(this.drink<=0||this.full<=0){this.finish(this.drink<=0?'dry':'hunger');return}
   this.stamina=limit(this.stamina+dt*(resting?this.drink<23||this.full<20?2.7:this.rush?3.8-1.8*this.rush.effort:6.5:this.canShuffle?1.1:-drain*motion*h*(this.full<20?1.46:1)),100);
@@ -258,7 +262,7 @@ class Trek{
   if(this.heat<=0)this.finish('cold');
   if(this.rush)rushMind(this,dt);
   if(this.t>510)this.finish('time');
-  this.alert=(this.exposed?'脚下是陡坡':this.injuryCd>0?'跌伤 · 行动受限':this.steady<36?'脚下打滑 · 停步或开稳步':this.spent?'体力耗尽 · 请停步':this.heat<24?'失温危险 · 检查外套和补给':this.drink<17?'水分过低 · 打开背包':this.full<17?'饥饿 · 打开背包':this.dark>.57&&!this.lamp?'天色已暗 · 注意头灯电量':this.rain>.39&&!this.shell&&this.bag.shell?'衣服正在淋湿 · 穿外套':this.wind>13&&!this.caution?'强风 · 建议稳步':this.air<1&&!this.shell&&this.bag.shell?'气温过低 · 穿外套':this.t>445?'暴露时间过长':this.stamina<23?'体力不足 · 停下恢复':'');
+  this.alert=(this.exposed?'脚下是陡坡':this.injuryCd>0?'跌伤 · 行动受限':this.steady<36?'脚下打滑 · 停步或开稳步':this.spent?'体力耗尽 · 请停步':this.heat<24?'失温危险 · 检查外套和补给':this.summer&&this.sunLoad>.7&&this.drink>=17?'汗水浸湿了内层 · '+(this.shell?'外套闷热':'体力消耗加快'):this.drink<17?'水分过低 · 打开背包':this.full<17?'饥饿 · 打开背包':this.dark>.57&&!this.lamp?'天色已暗 · 注意头灯电量':this.rain>.39&&!this.shell&&this.bag.shell?'衣服正在淋湿 · 穿外套':this.wind>13&&!this.caution?'强风 · 建议稳步':this.air<1&&!this.shell&&this.bag.shell?'气温过低 · 穿外套':this.t>445?'暴露时间过长':this.stamina<23?'体力不足 · 停下恢复':'');
  }
 }
 
@@ -281,7 +285,7 @@ function settleSnow(a,dt){
  }
  const surface=a.surfaceSnow??a.snow;
  const target=a.baseCamp?.96:a.episode?.type==='glare'?a.snow:demo?.06:a.snow*.88;
- const precip=a.flakes*.048+a.hail*.011;
+ const precip=a.summer?0:a.flakes*.048+a.hail*.011;
  const thaw=Math.max(0,a.air)*.0024+a.rain*.012+(a.weather==='云隙暖阳'?.017:0);
  const gain=precip+(surface<target?(target-surface)*.27:0);
  const loss=surface>target?Math.min(surface-target,(thaw+.0017+.001*a.wind/12)*dt):0;

@@ -19,7 +19,7 @@ function warm(){
  try{
   if(q.step===-1){
    q.target=spare||new WebAssembly.Instance(wasmModule,{}).exports;
-   spare=null;q.target.layoutSeed(p.rush?rushSeed(p.run,q.i):freshRoll());q.target.prepare(q.i)
+   spare=null;q.target.growingSeason(seasonMesh(p.season));q.target.layoutSeed(p.rush?rushSeed(p.run,q.i):freshRoll());q.target.prepare(q.i)
   }else if(q.step<35)q.target.buildSlice(q.step);
   else{setSky(q.target,q.pic);q.ready=true;q.pic=null}
   q.step++
@@ -37,7 +37,7 @@ function forward(){
    spare=engine;engine=q.target;
  }else{
    // A missing panorama must never strand a walker. Retain the old horizon until it loads.
-   engine.layoutSeed(p.rush?rushSeed(p.run,i):freshRoll());engine.init(i);
+   engine.growingSeason(seasonMesh(p.season));engine.layoutSeed(p.rush?rushSeed(p.run,i):freshRoll());engine.init(i);
    if(q?.pic)setSky(engine,q.pic);
    else{
     const dst=engine;
@@ -46,7 +46,7 @@ function forward(){
  }
  const prior=old.stats;
  book.log.push(prior);
- p=new Trek(engine,i,hard,prior,notify,book.kit,book.run,!!old.rush);
+ p=new Trek(engine,i,hard,prior,notify,book.kit,book.run,!!old.rush,old.season);
  if(old.rush){p.rush=old.rush;rushStage(p)}
  p.auto=old.auto;p.x=old.x;p.yaw=old.yaw;p.pitch=old.pitch;p.y=engine.ground(p.x,0)+relHeight;
  p.lookAt=old.lookAt-old.t;p.speed=old.speed;p.scan=old.scan;p.hurt=old.hurt;

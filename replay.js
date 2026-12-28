@@ -243,7 +243,7 @@ function openReplay(record,back,title,demo=-1,startAt){
  const hint=demo<0?'本次记录 · '+title:'同一场白毛风 · 两种选择';
  let resize=null;
  const leave=()=>{resize?.disconnect();stop();back()};
- showModal('V22　/　'+hint,'事故还原',`
+ showModal('V23　/　'+hint,'事故还原',`
  <div class="replayBox">
   ${demo<0?'':`<div class="rpChoices">${tab(0,'继续赶路')+tab(1,'停步再稳行')}<span>结束时生命 <b>${end.hp}</b></span></div>`}
   <div class="rpMap">

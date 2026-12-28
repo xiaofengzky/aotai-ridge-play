@@ -42,7 +42,7 @@ function planRegion(a,prior,run){
  a.seed=dice()*6;
  a.wildZ=i===0?24+dice()*18:46+dice()*142;
  if(a.species&&dice()<(i===4?.18:.27))a.species=0;
- if(i===10){
+ if(i===10&&!a.summer){
   const pick=pool=>pool[Math.floor(dice()*pool.length)];
   a.skyRoll=a.sky=[pick(['薄云','薄云','强风','雪']),pick(['雾','雪','强风','薄云']),pick(['冰粒','薄云','强风','雪'])];
  }
@@ -54,6 +54,7 @@ function planRegion(a,prior,run){
  a.eyes=0;a.retreat=0;a.out=0;a.swipe=0;a.glass=0;a.flood=0;a.rubble=0;a.fix=0;
  a.incidents=0;a.scramble=0;a.hold=0;a.safety='';a.resolved=0;
  if(i>0&&i<18)a.plan=rollEvents(pools[i],dice,a.hard);
+ if(a.season)seasonalRoll(a,dice);
  initTrail(a,prior,dice);
 }
 function hit(a,amount,text){
@@ -107,11 +108,12 @@ function wildlifeStep(a,dt){
  if(a.wildTime<0&&a.z<a.wildZ-(k===5?7.3:k===3?9:k===1?17:13))return;
  if(a.wildTime<0)a.wildTime=0;
  if(k!==1){
-  const dur=[0,12,7,6,9,5.3][k];
+  const visibility=limit(1-.55*a.storm-.27*a.dark);
+  const dur=[0,12,7,6,9,5.3][k]*(a.season?(.62+.38*visibility)*(a.summer?1.23:.88):1);
   if(a.z>a.wildZ-3.1&&a.watch<.74&&!a.scared){
    a.scared=true;if(k===4){a.steady=Math.max(5,a.steady-35);a.stamina=Math.max(0,a.stamina-16)}
   }
-  a.wildTime+=dt*(a.scared?2.46:1);a.watch=limit(a.wildTime/dur);
+  a.wildTime+=dt*(a.scared?2.46:a.season&&a.speed>2.65?1.48:1);a.watch=limit(a.wildTime/dur);
   if(a.watch>=1)a.passed=true;
   return
  }

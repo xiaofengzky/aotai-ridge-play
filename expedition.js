@@ -48,15 +48,15 @@ function front(a){
  const cloud=limit((Math.sin(.047*t+s)+.49*Math.cos(t*.093-s*4)-.23)*1.13);
  a.windAngle=wrap(s*3+.62*Math.sin(.061*t+s)+.25*Math.sin(.17*t)+a.windShift);
  if(a.baseCamp){a.wind=8;a.windAngle=.52;a.gust=.21;return}
- if(!a.i||a.i===18)return;
+ if(!a.season&&(!a.i||a.i===18))return;
  const weight=a.high?1:.54;
  a.wind+=weight*cloud*3.4+(a.afterWind||0)*limit(1-(t-(a.afterTime||0))/16);a.storm=limit(a.storm+.19*cloud);
  a.fog+=cloud*cloud*(a.high?.006:.003);
  a.air-=Math.round(cloud*2);
  const minutes=(a.i>=19?(a.detourClock??560)+(a.best/a.end)*valleys[a.i-19].time:dayTime[a.i]*60+a.best/a.end*60*((dayTime[a.i+1]||17.8)>dayTime[a.i]?(dayTime[a.i+1]||17.8)-dayTime[a.i]:3.2))+a.minuteShift+a.late/3;
- a.dusk=limit((minutes-1040)/90);
+ if(a.season)daylight(a,minutes);else a.dusk=limit((minutes-1040)/90);
  a.dark=Math.max(a.dark,a.dusk*.94);
- if(a.high&&cloud>.5&&a.air<=1&&a.air>=-7&&a.flakes<.31){
+ if(!a.summer&&a.high&&cloud>.5&&a.air<=1&&a.air>=-7&&a.flakes<.31){
   a.rain=Math.max(a.rain,.9*(cloud-.5));a.weather='冻雨';
  }
 }

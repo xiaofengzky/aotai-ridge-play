@@ -1,0 +1,65 @@
+/* Same ridge, rendered by the game in its two seasons. */
+#cover:not(.greenSeason){
+ background-image:linear-gradient(90deg,#041220ee,#061728cc 23%,#06182865 51%,transparent 74%),linear-gradient(0deg,#06121bd9,transparent 26%,transparent 80%,#07132160),url(cover-winter.webp?v=23)
+}
+#seasons{
+ display:flex;align-items:center;gap:8px;margin-top:clamp(13px,2.35vh,28px);
+ font-size:clamp(15px,1.15vw,18px)
+}
+#seasons button{
+ min-width:0;flex:0 0 21%;height:clamp(40px,5vh,48px);
+ background:#091d2b8a;border:1px solid #cde5ec80;border-radius:7px;
+ gap:.4em;font-weight:600;letter-spacing:.04em
+}
+#seasons svg{width:1.26em;height:1.26em}
+#seasons [data-season=summer] svg{color:#ffcf71}
+#seasons [data-season=winter] svg{color:#c1eafc}
+#seasons [data-season=summer][aria-pressed=true]{background:#30573cd6;border-color:#beecaf;color:#eeffe1}
+#seasons [data-season=winter][aria-pressed=true]{background:#265575e3;border-color:#afe3ff;color:#ecfaff}
+#seasons button:hover{border-color:white}
+#seasonDetail{font-size:clamp(14px,1vw,16px);margin-left:5px;color:#e4f4ff;line-height:1.45;text-wrap:balance;text-shadow:0 1px 4px #00101a}
+.greenSeason #seasonDetail{color:#fff0cd}
+#seasons+.choices{margin:clamp(10px,1.55vh,17px) 0 clamp(14px,2.5vh,25px)}
+@media(max-width:760px) and (orientation:portrait){
+ #cover:not(.greenSeason){background-image:linear-gradient(0deg,#040e17f4 0%,#05101bec 41%,#071522a1 61%,transparent 82%,#0c19234a 94%,#121f289c),url(portrait-winter.webp?v=23)}
+ #seasons{gap:6px;margin-top:1.9vh}
+ #seasons button{height:40px}
+ #seasonDetail{font-size:clamp(12px,3.23vw,14px);margin-left:2px}
+ #seasons+.choices{margin:1.35vh 0 2vh}
+}
+@media(max-width:410px){
+ #seasons{gap:5px;font-size:14px}
+ #seasons button{gap:4px;letter-spacing:0}
+ #seasonDetail{font-size:12px;letter-spacing:-.02em}
+ #loading{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+}
+@media(max-height:670px){
+ #seasons{margin-top:8px;font-size:14px}
+ #seasons button{height:34px}
+ #seasons+.choices{margin:8px 0 11px}
+}
+@media(max-height:615px) and (orientation:portrait){
+ .intro .role,.intro .road{display:none}
+ .intro .logotype{margin-bottom:1.5vh}
+ .intro #seasons{margin-top:12px}
+}
+@media(orientation:landscape) and (max-height:545px){
+ .intro .role{display:none}
+ #seasons{margin-top:6px}
+ #seasons button{height:30px}
+ #seasons+.choices{margin:6px 0 8px}
+ #seasonDetail{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:425px){
+ .intro .road{display:none}
+ .intro .logotype{margin-bottom:6px}
+ #trailStatus{top:calc(100% + 1px)}
+}
+@media(orientation:landscape) and (max-height:355px){
+ .intro .logotype h1{font-size:12.2vh}
+ #seasons+.choices{margin:4px 0 5px}
+ .intro{top:47.5%}
+ #seasons button,.intro .choices button{height:27px}
+ #trailStatus{justify-content:flex-end}
+ .intro .logotype{margin-bottom:4px}
+}

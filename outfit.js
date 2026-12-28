@@ -29,6 +29,7 @@ function useItem(a,k){
   if(a.rush&&n==='stamina'&&k==='food'){a.rush.swallowed+=v;continue}
   a[n]=limit(a[n]+v,100)
  }
+ if(a.summer&&k==='water')a.sunLoad=limit(a.sunLoad-.22);
  a.bag[k]--;if(a.stamina>23)a.spent=false;
  return '已使用'+gear[k][0]+'，还剩 '+a.bag[k]+' 份。'
 }
@@ -51,7 +52,7 @@ function choosePack(fresh=false,back=endModal,start=null){
  let budget=1000,bag={},group=0;
  const list='shell fleece glasses boots hat liner food water hot gas patch cell aid'.split(' '),budgetList=[800,1000,1400];
  const groups=['全部','装备','饮食','补给'];
- let note='村里有炉火，可以带上保温瓶装的热饮。';
+ let note=journeySeason==='summer'?'夏季日照强，穿外套赶路更容易出汗。一键备齐会多带饮水。':'村里有炉火，可以带上保温瓶装的热饮。';
  function content(){
   const amount=price(bag),money=budget-amount;
   return `<div class="shelfHead">
@@ -84,7 +85,7 @@ function choosePack(fresh=false,back=endModal,start=null){
    }else if(d.group!=null)group=+d.group;
    else if(d.clear!=null){bag={};note='购物袋已清空。'}
    else if(d.brew!=null){bag.hot=(bag.hot||0)+1;note='保温瓶已装好，现有热饮 '+bag.hot+' 份。'}
-   else if(d.quick!=null){bag=packSet(budget);note='已按当前预算配齐一套，可以自由增减。'}
+   else if(d.quick!=null){bag=seasonalKit(budget);note='已按当前预算配齐一套，可以自由增减。'}
    else{
     const k=d.more||d.less;bag[k]=(bag[k]||0)+(d.more?1:-1);
     note=k==='hot'?'村口炉火烧热的水，装进保温瓶随行。山上不生火。':gear[k][0]+' × '+bag[k]+'　·　'+gear[k][3]
@@ -101,7 +102,7 @@ function choosePack(fresh=false,back=endModal,start=null){
   if(!bag.water&&!bag.hot)lacking.push('饮水');
   if(!bag.fleece&&!bag.shell&&!bag.hat)lacking.push('保暖衣物');
   const commit=()=>{
-   const next={snap:null,log:[],fails:0,run:freshRoll(),budget,kit:{...bag},spent:price(bag)};
+   const next={season:journeySeason,snap:null,log:[],fails:0,run:freshRoll(),budget,kit:{...bag},spent:price(bag)};
    if(start!==null)next.start=start;
    return continueBook(next);
   };
@@ -110,7 +111,7 @@ function choosePack(fresh=false,back=endModal,start=null){
   }else return commit()
  }
  function open(){
-  showModal((start===null?'塘口村':'选点 · '+chapters[start][0])+'　/　模拟商店','出发前，装好背包','',[['确认出发',depart,'primary'],['返回',back]],back);
+  showModal((start===null?'塘口村':'选点 · '+chapters[start][0])+'　/　'+seasonLabel(journeySeason)+'备装','出发前，装好背包','',[['确认出发',depart,'primary'],['返回',back]],back);
   panel.classList.add('shop');paintShop()
  }
  open()
@@ -120,6 +121,7 @@ function backpack(){
  if(p.rush?.demo)takeOver(p);
  save();
  function drawBag(note=p.rush?'口粮的体力恢复需要一段时间。打开背包时计时暂停。':'使用物品会立即生效。背包打开时，游戏暂停。'){
+  if(p.summer)note='热负荷 '+Math.round(p.sunLoad*100)+'% · '+(p.sunLoad>.48?'停步、补水可缓解。':'穿外套快走更容易出汗。')+' '+note;
   let wear=Object.keys(gear).filter(k=>gear[k][2]===1&&p.bag[k]).map(k=>gear[k][0]+(k==='shell'&&!p.shell?'（已脱）':k==='glasses'&&!p.guard?'（未戴）':''));
   showModal('随身物品　/　'+isHard(),'我的背包',`
   <div class="packstate">${[['health','生命'],['full','饱腹'],['drink','水分'],['heat','保暖'],['stamina','体力']].map(([k,n])=>`<span>${n} <b>${Math.ceil(p[k])}</b></span>`).join('')}</div>

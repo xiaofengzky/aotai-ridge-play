@@ -10,7 +10,7 @@ function rushIntro(back=home,previous=null){
   book={log:[],fails:0,start:rushStart,run:same?previous.seed:freshRoll(),kit:rushKit(light),rush:{light,demo,last:same?previous:null}};
   launch(rushStart)
  };
- showModal('特别篇　/　冬季独行　·　'+isHard(),'长夜速穿',`
+ showModal('特别篇　/　冬季独行　·　'+(hard?'极寒':'严酷'),'长夜速穿',`
  <div class="rushIntro">
  <div class="rushArt">
   <div><span>16:48　·　日落前</span><b>天黑前，我还想着赶时间。</b></div>

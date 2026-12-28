@@ -39,14 +39,15 @@ function modal(type,title,html,buttons,back,list=false){
 }
 $('close').onclick=()=>cancelAction?.();panel.addEventListener('cancel',e=>{e.preventDefault();cancelAction?.()});
 const homeBack=()=>{if(panel.open)panel.close();paused=false;screenName=''};
-const saves='qinling.long.v2.',stateKey=(selected=false)=>saves+(hard?'cold':'wind')+(selected?'.pick':'');
+const saves='qinling.long.v2.',stateKey=(selected=false)=>saves+(journeySeason==='summer'?'summer.':'')+(hard?'cold':'wind')+(selected?'.pick':'');
 let book,seq=0,lastSave=0,canSave=true,loading=false,opened=false,fnPrefetch=null;
 const codex={2:['群山侧影','Wenmingxing','Mountain_Taibai_No.1.jpg','4.0'],11:['十月山崖','Danielinblue','TaibaiShanNFP.JPG','3.0'],12:['六月山谷','Wenmingxing','Mountain_Taibai_No.3.jpg','4.0'],14:['五月湖冰','Shedous','Taibai_Mountain-_Daye_Sea.jpg','4.0']};
 const pathFor=i=>'hills/'+two(i>=19?valleys[i-19].sky:i)+'.jpg';
 const picFor=i=>'ref/'+two(i)+'.webp';
-const isHard=()=>hard?'极寒':'严酷';
+const challenge=()=>hard?(journeySeason==='summer'?'极端':'极寒'):'严酷';
+const isHard=()=>lesson?(hard?'极寒':'严酷'):seasonLabel(journeySeason)+' · '+challenge();
 const current=()=>Math.min(nextRegion(book),18);
-const persist=()=>{try{localStorage.setItem(stateKey(isPick(book)),JSON.stringify(book));canSave=true}catch{canSave=false}};
+const persist=()=>{try{book.season=journeySeason;localStorage.setItem(stateKey(isPick(book)),JSON.stringify(book));canSave=true}catch{canSave=false}};
 function readBook(selected=false){
  try{
   let v=JSON.parse(localStorage.getItem(stateKey(selected)));
@@ -68,6 +69,28 @@ function save(){
  lastSave=p.t;persist()
 }
 let stoneEntry=location.hash==='#shihai';
+const seasonPreference='qinling.journey.season';
+function seasonFromLink(){
+ const requested=location.hash==='#summer-run'?'summer':location.hash==='#winter-run'?'winter':'';
+ try{
+  journeySeason=requested||(localStorage.getItem(seasonPreference)==='summer'?'summer':'winter');
+  hard=localStorage.getItem(seasonPreference+'.'+journeySeason)==='hard'
+ }catch{journeySeason=requested||'winter'}
+}
+seasonFromLink();
+function pickSeason(s){
+ if(active||loading||paused)return;
+ const switching=s!==journeySeason;
+ journeySeason=s;
+ try{
+  if(switching)hard=localStorage.getItem(seasonPreference+'.'+s)==='hard';
+  localStorage.setItem(seasonPreference,s);
+  localStorage.setItem(seasonPreference+'.'+s,hard?'hard':'standard')
+ }catch{}
+ if(location.hash==='#summer-run'||location.hash==='#winter-run')history.replaceState(null,'',location.pathname+location.search);
+ sync()
+}
+for(const b of document.querySelectorAll('[data-season]'))b.onclick=()=>pickSeason(b.dataset.season);
 const roleCaption=document.querySelector('.intro .role'),normalCaption=roleCaption.textContent;
 function leaveEntry(){
  if(!stoneEntry)return;
@@ -77,10 +100,17 @@ function leaveEntry(){
 }
 window.addEventListener('hashchange',()=>{
  stoneEntry=location.hash==='#shihai';
- if(!active&&!loading){sync();replayLink()}
+ if(!active&&!loading){seasonFromLink();sync();replayLink()}
 });
 function sync(){
  book=readBook();
+ const hot=journeySeason==='summer';
+ $('cover').classList.toggle('greenSeason',hot);
+ for(const b of document.querySelectorAll('[data-season]'))b.setAttribute('aria-pressed',String(b.dataset.season===journeySeason));
+ set('hardMode',hot?'极端':'极寒');
+ $('seasons').hidden=stoneEntry;
+ $('seasonDetail').textContent=hot?'长日照 · 午后雷雨 · 湿滑岩面':'短日照 · 风雪 · 暗冰';
+ $('seasonDetail').title=seasonLabel(journeySeason)+'进度独立保存';
  $('points').classList.toggle('hasPick',!!readBook(true));
  $('repack').hidden=!(book.kit||book.snap||book.log.length);
  for(let b of document.querySelectorAll('[data-hard]'))b.setAttribute('aria-pressed',String((b.dataset.hard==='1')===hard));
@@ -93,12 +123,12 @@ function sync(){
   return
  }
  set('startText',book.exit?(book.exit.outcome?'下撤复盘':'继续下撤'):book.log.length===19?'查看全程复盘':book.log.length||book.snap||book.kit?'继续行走':'选购装备');
- set('loading',book.exit?'下撤 · '+valleys[book.exit.id].name+(book.exit.outcome?'　已完成':'　已保存'):!canSave?'浏览器未允许存档，离开后可能丢失。':book.log.length===19?'已走完全程':book.snap||book.log.length||book.kit?'已保存　'+chapters[current()][0]+' · 全程 '+Math.floor(journeyRatio(current(),!current()&&book.snap&&!book.snap.plan?book.snap.best*56/240:book.snap?.best||0)*100)+'%':hard?'风力更强，气温更低，补给消耗更快。':'')
+ set('loading',book.exit?'下撤 · '+valleys[book.exit.id].name+(book.exit.outcome?'　已完成':'　已保存'):!canSave?'浏览器未允许存档，离开后可能丢失。':book.log.length===19?'已走完全程':book.snap||book.log.length||book.kit?'已保存　'+seasonLabel(journeySeason)+' · '+chapters[current()][0]+' · 全程 '+Math.floor(journeyRatio(current(),!current()&&book.snap&&!book.snap.plan?book.snap.best*56/240:book.snap?.best||0)*100)+'%':hard?(hot?'极端天气更频繁，饮水消耗更快。':'风力更强，气温更低，补给消耗更快。'):'夏冬进度分开保存')
 }
-for(let b of document.querySelectorAll('[data-hard]'))b.onclick=()=>{if(!loading){hard=b.dataset.hard==='1';sync()}};
+for(let b of document.querySelectorAll('[data-hard]'))b.onclick=()=>{if(!loading){hard=b.dataset.hard==='1';pickSeason(journeySeason)}};
 async function getEngine(){
  if(engine)return;
- const bytes=await fetch('mountain.wasm?v=22').then(r=>r.arrayBuffer());
+ const bytes=await fetch('mountain.wasm?v=23').then(r=>r.arrayBuffer());
  const loaded=await WebAssembly.instantiate(bytes,{});engine=loaded.instance.exports;wasmModule=loaded.module;
  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=512;
  let c=canvas.getContext('2d');c.font='bold 106px serif';c.textBaseline='middle';c.textAlign='center';
@@ -137,10 +167,12 @@ async function launch(i,restore=false){
  try{
   let [pic]=await Promise.all([imgLoad(pathFor(i)),getEngine()]);
   const snapshot=restore?(detour?detour.snap:book.snap):null;
+  const season=lesson?'':journeySeason;
+  engine.growingSeason(lesson==='summer'?1:seasonMesh(season));
   setSky(engine,pic);engine.layoutSeed(snapshot?.layoutId||(lesson==='rush'?rushSeed(book.run,i):freshRoll()));engine.init(i);
   if(!detour&&!lesson&&!book.run)book.run=book.log.at(-1)?.run||freshRoll();
-  if(!detour&&!lesson&&!book.kit){book.budget=1000;book.kit=packSet(1000);book.spent=price(book.kit)}
-  p=new Trek(engine,i,hard,detour?detour.prior:lesson?null:book.log.at(-1)||book.carry,notify,detour?.training?packSet(1000):lesson&&lesson!=='rush'?packSet(1400):book.kit,book.run,lesson==='rush');
+  if(!detour&&!lesson&&!book.kit){book.budget=1000;book.kit=seasonalKit(1000);book.spent=price(book.kit)}
+  p=new Trek(engine,i,hard,detour?detour.prior:lesson?null:book.log.at(-1)||book.carry,notify,detour?.training?seasonalKit(1000):lesson&&lesson!=='rush'?packSet(1400):book.kit,book.run,lesson==='rush',season);
   if(detour)startReturn(p,detour,restore);
   if(!lesson&&!detour&&restore&&book.snap&&book.snap.i===i){
    const legacy=!book.snap.bag;Object.assign(p,book.snap);
@@ -188,6 +220,7 @@ $('repack').onclick=()=>stoneEntry?leaveEntry():reset(endModal);
 $('start').onclick=()=>stoneEntry?beginDrill('sea'):book.exit?continueReturn():book.log.length===19?summary():book.snap||book.log.length||book.kit?launch(current(),true):choosePack();
 function help(back=active?pause:endModal){
  showModal('操作指南　/　模拟已暂停','如何走完这段山程',`
+ <p><b>季节</b>　夏冬各有独立的难度、全程进度和存档位。夏季日照长，赶路和穿外套会增加热负荷，打开背包可以查看。阵雨时可在模拟营地收集雨水。冬季入夜更早，积雪会影响移动与视线。独立演练和长夜速穿保留各自的天气。</p>
  <p><b>电脑</b>　WASD 移动，拖动鼠标环顾。方向键也能走动和转身。Shift 快跑，空格切换稳步，E 互动，Esc 暂停。</p>
  <p><b>手机</b>　左手摇杆，右手拖动环顾。横屏视野更宽。向上推过摇杆外圈一段距离可快跑。</p>
  <p><b>事故还原</b>　行程结束后从「事故复盘与回放」查看本次轨迹。点击时间轴或切换指标，查看风雪、受伤与补给前后的变化。回放和进度只保存在当前浏览器。</p>
@@ -224,9 +257,9 @@ function skyView(i){
  return '<p><b>卫星对照　·　'+region+'</b><br>'+detail+'</p><img class="photo" alt="'+region+'区域卫星影像" src="'+satFor(k)+'"><div class="source">区域合成影像，已裁切、转码 · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>EOxCloudless <a target="_blank" rel="noopener" href="https://cloudless.eox.at">https://cloudless.eox.at</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)</div>'
 }
 function compare(i,back){
- let ch=chapters[i],art=ch[3],progress=p?.i===i?p.best:book.snap?.best||0;
+ let ch=seasonChapter(i,journeySeason),art=ch[3],progress=p?.i===i?p.best:book.snap?.best||0;
  showModal('山程手记　/　'+two(i+1)+'　·　第 '+dayAt(i)+' 日',ch[0],
- `<span class="day">${ch[1].split(' ').join('　·　')}</span>
+ `<span class="day">${seasonLabel(journeySeason)}　/　${((p?.i===i?p.sky:book.log[i-(book.start||0)]?.skyRoll)||ch[1].split(' ')).join('　·　')}</span>
  <img src="${pathFor(i)}" class="photo relief" alt="卫星高程绘制的远山全景"><div class="source">本段远景展开图 · Copernicus GLO-30 高程重绘</div>
  ${ch.slice(4,visitedRegion(book,i)?7:5+(progress>=161?2:progress>=76?1:0)).map(l=>{let [a,b]=l.split('|');return '<p><b>'+a+'</b><br>'+b+'</p>'}).join('')}
  ${visitedRegion(book,i)&&i>0&&(i!==4||finds.a1)?'<details class="reflection"><summary>回看风险　·　'+ch[7]+'</summary><p>'+ch[8]+'</p><p>'+ch[11]+'</p></details>':''}
@@ -244,6 +277,7 @@ function about(back=active?pause:endModal){
  <div class="fact"><b>资料与实景</b>
  <a href="https://www.baoji.gov.cn/bmpd/bjsnyncj/gzdt/202510/t20251016_1219276.html">宝鸡市政府 · 保护区警示教育</a>
  <a href="https://xaqlbhj.xa.gov.cn/xwdt/qldt/2010522311248584706.html">西安市秦岭生态环境保护管理局 · 禁令与案例</a>
+ <a href="https://xaqlbhj.xa.gov.cn/xwdt/qldt/2043856213163188225.html">西安市秦岭生态环境保护管理局 · 羚牛的季节迁徙</a>
  <a href="https://nyncj.baoji.gov.cn/col4168/col18888/202606/t20260602_1274466.html">宝鸡日报 · 塘口村走访</a>
  <a href="https://sn.cri.cn/chinanews/20171128/f849acff-a632-d0c9-88ac-d1ab7548c403.html">陕西日报 · 南塬村</a>
  <a href="https://www.forestry.gov.cn/c/www/ztq/13099.jhtml">国家林草局 · 太白山实景</a>
@@ -459,8 +493,29 @@ function soundTick(){
 }
 function hudText(id,text){let label=$(id).querySelector('span');if(label.textContent!==text)label.textContent=text}
 let signalTime=0,rumbleTime=0;
+// Keep the flash on the game clock, including when audio is muted or paused.
+function thunder(a){
+ if(a.weather==='雷雨'&&a.t>=rumbleTime){
+  a.strikes=(a.strikes||0)+1;
+  const dice=randSource(a.eventSeed^Math.imul(a.strikes,38933));
+  const distance=dice();
+  a.flashAt=a.t;a.flashGain=.165-.095*distance;
+  a.thunderAt=a.t+1.1+3.7*distance;a.thunderPan=dice()*1.4-.7;
+  rumbleTime=a.t+8+10*dice()
+ }
+ if(a.thunderAt!=null&&a.t>=a.thunderAt){
+  a.thunderAt=null;
+  if(!audio||!ambient)return;
+  const side=a.thunderPan,level=a.flashGain*4.7;
+  pulse(138,2.75,level,false,side);
+  pulse(86,3.41,level*.76,false,side*.58,.18);
+  pulse(102,2.23,level*.31,false,-side*.3,.67)
+ }
+}
 function nature(){
- if(!audio||!ambient||paused)return;
+ if(paused)return;
+ thunder(p);
+ if(!audio||!ambient)return;
  localSound(p);
  const bull=p.bull;
  if(bull?.phase==='warn'){
@@ -478,14 +533,13 @@ function nature(){
   else if(!p.high&&!p.storm){pulse(1270,.3,.042,true);signalTime=p.t+7.3}
   else if(p.hail>.2){pulse(2330,.08,.37);signalTime=p.t+.18}
  }
- if(p.weather==='雷雨'&&p.t>rumbleTime){pulse(94,2.6,.91);pulse(53,2.41,.24,true);rumbleTime=p.t+12}
 }
 function updateHud(){
  $('vital').classList.toggle('snowLit',p.snow>.18||p.out>.12||p.eyes>.04);
  const ratio=p.rush?(p.i-rushStart+p.best/p.end)/3:detour?p.best/p.end:runRatio(p.i,p.best);
  $('bar').hidden=inSea(p);
- set('sector',p.rush?(p.rush.demo?'示范 ':'速穿 ')+(p.i-rushStart+1)+'/3':detour?'下撤 '+Math.floor(100*ratio)+'%':lesson?'演练':inSea(p)?'山程':(isPick(book)?'选点 ':'')+Math.floor(100*ratio)+'%');set('watch',p.rush?p.clock.slice(-5):p.clock);
- set('mission',p.summer?'夏日山脊 · '+p.info[0]:detour?p.node[0]:p.info[0]);set('air',p.air+'°C');set('gust',Math.round(p.wind)+' m/s');set('batt',Math.ceil(p.batt)+'%');
+ set('sector',p.rush?(p.rush.demo?'示范 ':'速穿 ')+(p.i-rushStart+1)+'/3':detour?'下撤 '+Math.floor(100*ratio)+'%':lesson?'演练':inSea(p)?'山程':(isPick(book)?'选点 ':'')+Math.floor(100*ratio)+'%');set('watch',p.rush?p.clock.slice(-5):p.season?seasonLabel(p.season)+' '+p.clock:p.clock);
+ set('mission',p.summerDemo?'夏日山脊 · '+p.info[0]:detour?p.node[0]:p.info[0]);set('air',p.air+'°C');set('gust',Math.round(p.wind)+' m/s');set('batt',Math.ceil(p.batt)+'%');
  $('batt').style.color=p.batt<18?'#ff9d72':'';
  $('bar').firstElementChild.style.transform='scaleX('+ratio+')';
  const field=inSea(p),cruise=p.auto||!!p.shuffleAuto;
@@ -555,7 +609,8 @@ function snowfield(){
   }
   paint.fill()
  }
- if(p.weather==='雷雨'&&!weakMotion&&t%12<.43){paint.fillStyle='rgba(206,220,255,'+(.15*Math.sin(t%12/.43*Math.PI))+')';paint.fillRect(0,0,w,h)}
+ const flashAge=t-p.flashAt;
+ if(!weakMotion&&flashAge>=0&&flashAge<.46){paint.fillStyle='rgba(206,220,255,'+(p.flashGain*Math.sin(flashAge/.46*Math.PI))+')';paint.fillRect(0,0,w,h)}
  if(p.weather==='晨光'||p.weather==='夕照'){
   const wash=paint.createLinearGradient(0,0,0,h);
   wash.addColorStop(0,'#ff925735');wash.addColorStop(.65,'#ffaf520e');wash.addColorStop(1,'#5026130b');

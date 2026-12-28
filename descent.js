@@ -27,9 +27,10 @@ function startReturn(a,run,restore){
  const r=valleys[run.id];
  a.day=run.day;a.detourClock=run.start;a.minuteShift=0;
  a.high=run.id===2;a.knife=false;a.rock=run.id===2;a.cache=null;a.species=0;
- a.plan=rollEvents([...r.danger,...[['gust','strap'],['rain','gust'],['freeze','mist']][run.id]],randSource(a.eventSeed),a.hard);
+ a.plan=rollEvents(a.summer&&run.id===2?['mist','gust','rocks','rain']:[...r.danger,...[['gust','strap'],['rain','gust'],['freeze','mist']][run.id]],randSource(a.eventSeed),a.hard);
  a.auto=true;a.team=false;a.teamChoice='';a.caution=!!run.prior?.caution;
  if(restore&&run.snap){Object.assign(a,run.snap);a.auto=a.shuffleAuto=false;a.shuffleLatch=0;a.speed=0}
+ if(a.skyRoll)a.sky=a.skyRoll;
  a.climate();
 }
 function chooseReturn(id,training){
@@ -68,7 +69,7 @@ function teamCheck(){
   updateHud();save();resume();notify('人员已清点，继续向接应点转移。',3)
  }]);
  showModal('模拟下撤　/　队伍协作',r.prompt,
- `<p>${r.story}</p><p class="fact">体力 ${Math.ceil(p.stamina)}　保暖 ${Math.ceil(p.heat)}　电量 ${Math.floor(p.batt)}%　暖包 ${p.bag.patch||0}</p>`,buttons,null,true);
+ `<p>${p.summer&&detour.id===2?'雷雨刚过，接应队在低云里清点人数。队伍里有人冷得握不住杯子。':r.story}</p><p class="fact">体力 ${Math.ceil(p.stamina)}　保暖 ${Math.ceil(p.heat)}　电量 ${Math.floor(p.batt)}%　暖包 ${p.bag.patch||0}</p>`,buttons,null,true);
  const b=$('options').firstElementChild;
  if((r.options[0][4]||0)>p.batt||(r.options[0][5]||0)>(p.bag.patch||0)){
   b.disabled=true;b.textContent+='（不足）'
@@ -219,7 +220,7 @@ function openAtlas(chosen,back){
    <div class="keyline"><span>${detour?p.node[0]:here?'当前 · '+p.info[0]:'山程 · '+chapters[index][0]}</span><span>主线</span><span>下撤</span></div></div>
    ${detour?'':`<div class="trailTabs">${valleys.map((q,j)=>`<button data-valley="${j}" aria-pressed="${j===id}">${q.name}</button>`).join('')}</div>`}
    <div class="trailName"><strong>${r.title}</strong><span>${here?enabled(id)?'本区可选':'其他区域':detour?Math.floor(100*p.best/p.end)+'%':'独立演练'}</span></div>
-   <p class="blueprint">${r.desc}</p>
+   <p class="blueprint">${journeySeason==='summer'&&r===valleys[2]?'雨云贴着山坡，湿滑的石面和阵风让下撤变慢。索道设施仅作模拟地标。':r.desc}</p>
    <p class="reality">${block|| (here?'下撤会保留你的伤势和背包。':detour?'全员抵达橙色帐篷即完成下撤。':'演练不改动长途存档。')} 地形与分岔为模拟，禁止擅自穿越，切勿据此导航。</p>
    <details class="trailSource"><summary>真实背景</summary><p>${r.proof} 现实中遇险应报警并听从专业救援人员指挥，游戏无法发出求救信号。</p></details>`,buttons,back);
   panel.classList.add('atlasPanel');

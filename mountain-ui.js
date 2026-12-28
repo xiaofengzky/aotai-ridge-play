@@ -7,7 +7,7 @@ function drills(){
  const cards=Object.entries(eventInfo).filter(([k])=>k!=='powder').sort(([a],[b])=>{
   const first=['charge','flood','gust'];return (first.includes(a)?first.indexOf(a):3)-(first.includes(b)?first.indexOf(b):3)
  }).map(([key,[name,,i]])=>`<button data-test="${key}"><strong>${name}</strong><small>${chapters[i][0]}</small></button>`).join('');
- showModal('V22　/　独立演练不影响山程存档','险情演练',`
+ showModal('V23　/　独立演练不影响山程存档','险情演练',`
  <button class="replayOpen" id="summerDrill">${glyph('feet')}<span>夏日山脊<small>草甸、碎石与一场过路雨</small></span><em>听脚下</em></button>
  <button class="replayOpen rushLaunch" id="rushDrill">${glyph('feet')}<span>长夜速穿<small>连续三段山脊 · 轻装与保暖</small></span><em>特别篇</em></button>
  <button class="replayOpen" id="demoRoute">${replayIcon('play')}<span>事故还原<small>同一场白毛风，两种选择</small></span><em>对比回放</em></button>
@@ -36,7 +36,7 @@ function beginDrill(type){lesson=type;launch(type==='summer'?4:type==='front'?13
 function primeDrill(a,type){
  a.fixedSky=!['front','sea'].includes(type);
  if(type==='summer'){
-  a.summer=true;a.plan=[];a.cache=null;a.taleAt=0;a.auto=true;
+  a.summerDemo=a.summer=true;a.plan=[];a.cache=null;a.taleAt=0;a.auto=true;
   a.z=a.best=19;a.x=a.g.trail(a.z);a.y=a.g.ground(a.x,a.z)+1.65;
   a.yaw=a.aim(6);a.pitch=a.slope();a.species=0;a.shell=false;a.lamp=false;
   a.minuteShift=170;a.surfaceSnow=0;a.sky=['晴','晴','晴'];a.climate();return

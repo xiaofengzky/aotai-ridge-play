@@ -49,8 +49,8 @@ function fromPin(saved){
 }
 function freshAt(i,main=null){
  const carry=main?.log[i-1],gate=main?.gates?.[i];
- const kit=main?.kit||packSet(1000);
- return {start:i,log:[],fails:0,run:main?.run||freshRoll(),
+ const kit=main?.kit||seasonalKit(1000);
+ return {season:journeySeason,start:i,log:[],fails:0,run:main?.run||freshRoll(),
    kit:{...kit},spent:main?.spent??price(kit),budget:main?.budget??1000,
    carry:carry?copyState(carry):null,snap:gate?copyState(gate):null}
 }
@@ -121,7 +121,7 @@ function checkpoints(back=endModal,slots=false,day=0,message=''){
    ['自己选购装备',()=>choosePack(false,reopen,i)],['返回选点',reopen]);
   showModal('第'+dayAt(i)+'日　/　'+isHard(),chapters[i][0],
     `<div class="startScene">${regionThumb(i)}</div>
-    <p>${chapters[i][4].split('|')[1]}</p>
+    <p>${seasonChapter(i,journeySeason)[4].split('|')[1]}</p>
     ${stored?'<p>继承时保留当时的背包、体力和伤势。'+(main.gates?.[i]?'':'旧版未记录的地形和险情将重新生成。')+'</p>':''}
     ${caution}`,choices,reopen,true)
  });

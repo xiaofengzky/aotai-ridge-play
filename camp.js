@@ -69,6 +69,7 @@ function notebook(back=()=>campPanel(),label='返回营地'){
  const feats=[
    [pages.length===5,'book','合照背面','读完《折返》的全部五页'],
    [records.some(r=>r.type==='charge'&&!r.loss),'feet','互不惊扰','在羚牛过境时安全避让'],
+   [trail.collected>0,'rain','雨落成水','在夏季营地收集过雨水'],
    [trail.melted>0,'rain','雪变成水','在营地用气罐补充饮用水'],
    [records.some(r=>r.desc==='扎营等待，错开天气'),'signal','听懂风声','收听电台后等待天气过去'],
    [trail.flagged>0,'i','止步于此','远离并登记受损气罐']
@@ -84,8 +85,9 @@ function notebook(back=()=>campPanel(),label='返回营地'){
  ${records.map(r=>`<div class="logLine"><small>${r.clock}</small><span>${r.title||eventInfo[r.type]?.[0]||'途中'}　${r.desc}</span><b>${r.loss?'−'+r.loss:''}</b></div>`).join('')||'<p>暂时没有险情。</p>'}`,[[label,back,'primary']],back);
  panel.querySelectorAll('[data-page]').forEach(el=>el.onclick=()=>readPage(+el.dataset.page,()=>notebook(back,label),pages));
 }
-function snowy(a){return a.snow>=.12||a.flakes>.24||a.i>=9&&a.i<=15&&a.i!==12}
+function snowy(a){return !a.summer&&(a.snow>=.12||a.flakes>.24||!a.season&&a.i>=9&&a.i<=15&&a.i!==12)}
 const craft={
+ collect:['接雨制水','rain',10,'饮用水 +1 · 每段限一次'],
  melt:['化雪制水','rain',10,'饮用水 +1'],
  dry:['烘干衣物','coat',15,'除冰 · 干燥 +70 · 保暖 +15'],
  soup:['加热口粮','fire',10,'口粮 −1 · 饱腹 +64 · 保暖 +24'],
@@ -95,6 +97,12 @@ const craft={
 };
 function reason(a,act){
  const [, ,cost]=craft[act];
+ if(act==='collect'){
+  if(!a.summer)return '当前不是夏季';
+  if(a.collectedHere)return '本段已收集';
+  if(!a.campHistory?.open)return '尚未扎营';
+  if(a.rain<.23)return '等待降雨'
+ }
  if(act==='melt'&&!snowy(a))return '附近没有积雪';
  if(a.fuel<cost)return '气量不足';
  if(act==='dry'&&a.wet<.005&&a.rime<.01)return '衣物已干';
@@ -111,6 +119,10 @@ function doCraft(a,act){
  if(why)return why;
  const cost=craft[act][2];
  a.fuel-=cost;a.bag.gas=Math.ceil(a.fuel/100);
+ if(act==='collect'){
+  a.collectedHere=true;a.collected=(a.collected||0)+1;a.bag.water=(a.bag.water||0)+1;
+  return '已收集雨水，模拟处理消耗 10% 气量，饮用水 +1。'
+ }
  if(act==='melt'){
   a.bag.water=(a.bag.water||0)+1;a.melted++;
   return '饮用水 +1，已放入背包。仅扣除 10% 气量。'
@@ -125,6 +137,7 @@ function doCraft(a,act){
   a.minuteShift+=mins;a.rests++;a.full-=5;a.drink-=7;
   const gust=campWeather(a,mins);
   if(gust&&!a.campHistory.open)return gust+' 已消耗饱腹和水分。';
+  if(a.summer)a.sunLoad=0;
   tension(a,-26);a.stamina=limit(a.stamina+62,100);a.steady=100;a.spent=false;
   a.heat=limit(a.heat+(a.bag.liner?18:4),100);
   a.wet=Math.max(0,a.wet-(act==='air'?.3:.055));
@@ -202,8 +215,8 @@ function campPanel(message=''){
  <div class="can">${glyph('gas')}<div><small>总气量 · 每罐 100%</small><strong>${p.fuel}%</strong><i style="--tank:${Math.min(100,p.fuel)}%"></i></div></div>
  <div class="water">${glyph('bottle')}<div><small>背包饮用水</small><strong>${p.bag.water||0} 份</strong></div></div></div>
  <div class="campData">干燥 ${Math.round(100-p.wet*100)}　保暖 ${Math.ceil(p.heat)}　体力 ${Math.ceil(p.stamina)}　口粮 ${p.bag.food||0}</div>
- <p class="campResult" role="status">${message||(snowy(p)?'发现积雪，可化雪制水。':'附近没有积雪。')}</p>
- <div class="crafts">${Object.entries(craft).map(([k,[n,id,cost,desc]])=>{
+ <p class="campResult" role="status">${message||(p.summer?(p.collectedHere?'本段已收集过雨水。':p.rain>=.23?'雨点打在帐篷上，可以收集雨水。':'等待降雨时可整理背包。'):snowy(p)?'发现积雪，可化雪制水。':'附近没有积雪。')}</p>
+ <div class="crafts">${Object.entries(craft).filter(([k])=>k!==(p.summer?'melt':'collect')).map(([k,[n,id,cost,desc]])=>{
   let why=reason(p,k);return `<button data-craft="${k}" ${why?'disabled':''}><div>${glyph(id)}<b>${n}</b>${cost?'<i>−'+cost+'%</i>':''}</div><small>${why||desc}</small></button>`
  }).join('')}</div>
  <button class="fixLink" id="fixGear">修补装备 · 剩余材料 ${p.parts} 份　›</button>
